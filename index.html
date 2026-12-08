@@ -69,14 +69,15 @@ input:focus{outline:none;border-color:var(--accent)}
 
 /* 首頁 */
 .hello{padding:.4rem .2rem 1.1rem}
-.hello .g{font-size:1.9rem;font-weight:800;line-height:1.2}
+.hello .g{font-size:1.7rem;font-weight:800;line-height:1.2}
+.hello .g span{display:inline-block}
 .hello .d{margin-top:.25rem;color:var(--dim)}
 .hello .dp{display:inline-block;margin-right:.7rem}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .tile{display:flex;flex-direction:column;justify-content:space-between;min-height:10.5rem;padding:1rem;border-radius:1.5rem;box-shadow:var(--shadow);transition:transform .15s}
 .tile:active{transform:scale(.96)}
 .tile svg{width:2.6rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
-.tile .tl{font-size:1.25rem;font-weight:800;line-height:1.2}
+.tile .tl{font-size:1.2rem;font-weight:800;line-height:1.2;word-break:keep-all}
 .tile .ts{font-size:.82rem;margin-top:.2rem;opacity:.85;min-height:1.2em;overflow-wrap:anywhere}
 .t-list{background:var(--t-list)} .t-money{background:var(--t-money)} .t-flyer{background:var(--t-flyer)}
 .gear{flex:none;margin-top:.3rem}
@@ -329,7 +330,12 @@ function celebrate() {
   document.body.appendChild(box);
   setTimeout(function () { box.remove(); }, 2600);
 }
-function applyFont() { document.documentElement.style.fontSize = FS[S.fs] + 'px'; }
+function applyFont() {
+  var w = Math.max(280, Math.min(window.innerWidth || 412, 600));
+  var k = Math.max(0.78, Math.min(1.12, w / 412));
+  document.documentElement.style.fontSize = (FS[S.fs] * k).toFixed(2) + 'px';
+}
+window.addEventListener('resize', applyFont);
 
 /* ================= 照片（DM）存在 IndexedDB ================= */
 var dbp = null;
@@ -433,7 +439,7 @@ PAGES.home = function () {
   if (lun) dparts.push(lun);
   view.appendChild(el('div', { class: 'homehead' },
     el('div', { class: 'hello' },
-      el('div', { class: 'g', text: S.name + '，' + greetWord(now.getHours()) }),
+      el('div', { class: 'g' }, el('span', { text: S.name + '，' }), el('span', { text: greetWord(now.getHours()) })),
       el('div', { class: 'd' }, dparts.map(function (t) { return el('span', { class: 'dp', text: t }); }))),
     el('button', { class: 'gearbtn gear', onclick: function () { location.hash = '#setup'; } }, '設定')));
 
