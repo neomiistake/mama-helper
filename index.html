@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16705d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>媽媽小幫手</title>
+</head>
+<body>
+<style>
+/* 設計方向：安靜的鼠尾草綠底，大字、大按鈕、每頁只做一件事；四個入口各有自己的柔和色 */
+:root{
+  --bg:#f2f7f3; --surface:#ffffff; --ink:#1c2822; --dim:#566a60; --line:#d9e5dd;
+  --accent:#16705d; --accent-ink:#ffffff; --accent-soft:#d3ebe2;
+  --t-list:#d6ecdc; --t-money:#faeab8; --t-flyer:#f9d9d0;
+  --good:#2b8a56; --warn:#a8670f; --bad:#bf3f36; --overlay:rgba(12,22,17,.55);
+  --shadow:0 1px 0 rgba(20,40,30,.05),0 8px 20px rgba(20,40,30,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111a16; --surface:#1a2520; --ink:#e8f2ec; --dim:#9fb3a9; --line:#2a3a32;
+    --accent:#5ccaac; --accent-ink:#091813; --accent-soft:#1f3b32;
+    --t-list:#1f3a2c; --t-money:#3a3317; --t-flyer:#41271f;
+    --good:#72d69c; --warn:#e8b65e; --bad:#ff8c82; --overlay:rgba(0,0,0,.65);
+    --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.35); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111a16; --surface:#1a2520; --ink:#e8f2ec; --dim:#9fb3a9; --line:#2a3a32;
+  --accent:#5ccaac; --accent-ink:#091813; --accent-soft:#1f3b32;
+  --t-list:#1f3a2c; --t-money:#3a3317; --t-flyer:#41271f;
+  --good:#72d69c; --warn:#e8b65e; --bad:#ff8c82; --overlay:rgba(0,0,0,.65);
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.35); color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:21px}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:1rem;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:600px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap.enter{animation:rise .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* 共用元件 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3.1rem;padding:0 1.2rem;border:0;border-radius:1rem;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.soft{background:var(--accent-soft);color:var(--ink)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.block{display:flex;width:100%}
+.btn[disabled]{opacity:.45;pointer-events:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.back{display:inline-flex;align-items:center;min-height:2.8rem;padding:0 1rem 0 .7rem;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-weight:700}
+h1{font-size:1.45rem;margin:0;font-weight:800;letter-spacing:.02em}
+h2{font-size:1.05rem;margin:1.4rem 0 .5rem;font-weight:800;color:var(--dim)}
+.card{background:var(--surface);border-radius:1.2rem;padding:1rem;box-shadow:var(--shadow)}
+.muted{color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:.2rem 0 .9rem}
+.chip{min-height:2.6rem;padding:0 .85rem;white-space:nowrap;border-radius:999px;border:2px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer;transition:transform .12s,background .2s}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.empty{padding:1.4rem 1rem;text-align:center;color:var(--dim)}
+input[type=text],input[type=number],input[type=tel],input[type=date]{width:100%;min-height:3.1rem;border:2px solid var(--line);border-radius:1rem;padding:0 .9rem;background:var(--surface)}
+input:focus{outline:none;border-color:var(--accent)}
+
+/* 首頁 */
+.hello{padding:.4rem .2rem 1.1rem}
+.hello .g{font-size:1.9rem;font-weight:800;line-height:1.2}
+.hello .d{margin-top:.25rem;color:var(--dim)}
+.hello .dp{display:inline-block;margin-right:.7rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;justify-content:space-between;min-height:10.5rem;padding:1rem;border-radius:1.5rem;box-shadow:var(--shadow);transition:transform .15s}
+.tile:active{transform:scale(.96)}
+.tile svg{width:2.6rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.tile .tl{font-size:1.25rem;font-weight:800;line-height:1.2}
+.tile .ts{font-size:.82rem;margin-top:.2rem;opacity:.85;min-height:1.2em;overflow-wrap:anywhere}
+.t-list{background:var(--t-list)} .t-money{background:var(--t-money)} .t-flyer{background:var(--t-flyer)}
+.gear{flex:none;margin-top:.3rem}
+.homehead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.homehead .hello{flex:1;min-width:0}
+.gearbtn{min-height:2.6rem;padding:0 .9rem;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-size:.85rem;font-weight:700}
+.install{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:.8rem 1rem}
+.install p{margin:0;flex:1;font-size:.9rem}
+
+/* 清單 */
+.addrow{display:flex;gap:8px;align-items:center}
+.addrow input{flex:1;min-width:0}
+.mic{flex:none;width:3.1rem;height:3.1rem;border-radius:50%;border:0;background:var(--accent-soft);cursor:pointer}
+.mic svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.mic.on{background:var(--bad);color:#fff;animation:beat 1s infinite}
+@keyframes beat{50%{transform:scale(1.12)}}
+.target{margin:.5rem 0 .2rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin:.5rem 0 1rem}
+.quick .chip{min-height:2.6rem;font-size:.95rem;font-weight:600}
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:.9rem .2rem .3rem;font-weight:800;color:var(--dim);font-size:.9rem}
+.qhead .chip{min-height:2.3rem;font-size:.85rem}
+.star{flex:none;width:2.6rem;height:2.6rem;border:0;border-radius:50%;background:transparent;color:var(--dim);font-size:1.5rem;line-height:1;cursor:pointer}
+.star.on{color:#d99a14}
+.monthbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:.9rem;padding:.6rem;border-radius:1.2rem;background:var(--surface);box-shadow:var(--shadow)}
+.monthbar.past{background:var(--t-money)}
+.mb{min-height:3rem;border:2px solid var(--line);border-radius:1rem;background:var(--bg);font-weight:800;font-size:.95rem;cursor:pointer;white-space:nowrap}
+.mb[disabled]{opacity:.3}
+.mcur{text-align:center;line-height:1.15}
+.mcur b{display:block;font-size:1.9rem;font-weight:800}
+.mcur small{font-size:.75rem;color:var(--dim);font-weight:600}
+.datebtn{display:flex;align-items:center;gap:.5rem;width:100%;min-height:3.1rem;margin-bottom:.8rem;padding:0 .9rem;border:2px solid var(--line);border-radius:1rem;background:var(--surface);cursor:pointer;text-align:left}
+.datebtn b{flex:1;min-width:0}
+.datebtn .chg{color:var(--accent);font-weight:800;font-size:.9rem}
+.datebtn.off{border-color:var(--warn);background:var(--t-money)}
+.tile.wide{grid-column:span 2;min-height:7.5rem;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.1rem}
+.gh{display:flex;justify-content:space-between;align-items:baseline;margin:1.1rem .2rem .2rem;font-weight:800}
+.gh small{font-weight:600;color:var(--dim)}
+.row{display:flex;align-items:center;gap:.8rem;min-height:3.7rem;padding:.3rem .2rem;border-bottom:1px solid var(--line)}
+.row.fresh{animation:slidein .35s ease-out}
+@keyframes slidein{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.chk{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:3px solid var(--accent);background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
+.chk svg{width:1.4rem;height:1.4rem;fill:none;stroke:var(--accent-ink);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .3s .05s}
+.row.done .chk{background:var(--accent);transform:scale(1.06)}
+.row.done .chk svg{stroke-dashoffset:0}
+.rt{flex:1;min-width:0;font-size:1.15rem;font-weight:600;overflow-wrap:anywhere;cursor:pointer;position:relative}
+.row.done .rt{color:var(--dim);text-decoration:line-through;text-decoration-thickness:2px}
+.del{flex:none;width:2.6rem;height:2.6rem;border:0;border-radius:50%;background:transparent;color:var(--dim);font-size:1.1rem;cursor:pointer}
+.del:active{background:var(--accent-soft)}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.4rem}
+.foot .btn{flex:1 1 9rem}
+.hint{display:flex;gap:10px;align-items:center;margin:.2rem 0 .8rem;padding:.7rem .9rem;border-radius:1rem;background:var(--t-flyer);font-weight:700;font-size:.92rem}
+
+/* 記帳 */
+.amount{display:flex;align-items:baseline;justify-content:center;gap:.3rem;padding:.6rem 0 .8rem;font-variant-numeric:tabular-nums}
+.amount .cur{font-size:1.4rem;color:var(--dim);font-weight:700}
+.amount .num{font-size:3.4rem;font-weight:800;line-height:1}
+.amount.pop .num{animation:pop .25s}
+@keyframes pop{40%{transform:scale(1.08)}}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:.8rem}
+.cat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:.55rem .2rem;border-radius:1rem;border:2px solid var(--line);background:var(--surface);font-size:.78rem;font-weight:700;cursor:pointer;transition:transform .12s}
+.cat .e{font-size:1.6rem;line-height:1.2}
+.cat:active{transform:scale(.94)}
+.cat.on{border-color:var(--accent);background:var(--accent-soft)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:.8rem}
+.key{min-height:3.5rem;border:0;border-radius:1rem;background:var(--surface);box-shadow:var(--shadow);font-size:1.5rem;font-weight:700;cursor:pointer;transition:transform .1s}
+.key:active{transform:scale(.93);background:var(--accent-soft)}
+.sum{display:block}
+.sum .big{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.bud{margin-top:.8rem}
+.track{height:.8rem;border-radius:999px;background:var(--line);overflow:hidden;margin-top:.35rem}
+.track i{display:block;height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.track i.warn{background:var(--warn)} .track i.bad{background:var(--bad)}
+.cb{display:grid;grid-template-columns:5.2rem minmax(0,1fr) 4.6rem;align-items:center;gap:8px;margin:.5rem 0;font-size:.9rem}
+.cb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.er{display:flex;align-items:center;gap:.7rem;min-height:3.3rem;border-bottom:1px solid var(--line)}
+.er .e{font-size:1.5rem}
+.er .n{flex:1;min-width:0;font-weight:600}
+.er .a{font-weight:800;font-variant-numeric:tabular-nums}
+.dayh{display:flex;justify-content:space-between;margin:1rem .2rem .1rem;font-weight:800;color:var(--dim);font-size:.9rem}
+
+/* DM */
+.cards{display:grid;gap:12px}
+.dm{display:flex;gap:12px;padding:.7rem;border-radius:1.2rem;background:var(--surface);box-shadow:var(--shadow);cursor:pointer;transition:transform .12s;text-align:left;border:0;width:100%}
+.dm:active{transform:scale(.97)}
+.dm img{flex:none;width:5.2rem;height:6.6rem;object-fit:cover;border-radius:.7rem;background:var(--line)}
+.dm .info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.2rem}
+.badge{align-self:flex-start;padding:.1rem .7rem;border-radius:999px;background:var(--accent-soft);font-weight:800;font-size:.85rem}
+.left{font-size:1.25rem;font-weight:800}
+.left.soon{color:var(--warn)} .left.gone{color:var(--dim)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:1rem}
+.viewer{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;background:#0d1210;display:flex;flex-direction:column}
+.viewer .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));color:#fff}
+.viewer .pic{flex:1;overflow:auto;touch-action:pan-x pan-y pinch-zoom;padding-bottom:env(safe-area-inset-bottom,0px)}
+.viewer .pic img{display:block;width:100%;height:auto}
+
+/* 電話 */
+.rm{border:0;background:transparent;color:var(--dim);min-height:2.6rem;padding:0 .4rem;font-size:.8rem;cursor:pointer}
+
+/* 設定 */
+.set{display:grid;gap:14px}
+.lab{display:block;font-weight:800;margin-bottom:.4rem}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
+/* 提示與彈窗 */
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:50;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:.75rem 1.1rem;border-radius:1rem;background:var(--ink);color:var(--bg);font-weight:700;transition:opacity .25s,transform .25s}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.tbtn{border:0;border-radius:.7rem;padding:.35rem .8rem;background:var(--bg);color:var(--ink);font-weight:800;cursor:pointer}
+.modal{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:560px;max-height:92%;overflow:auto;background:var(--surface);border-radius:1.6rem 1.6rem 0 0;padding:1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom,0px));animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin:0 0 .6rem;font-size:1.25rem}
+.sheet textarea{width:100%;min-height:9rem;border:2px solid var(--line);border-radius:1rem;padding:.7rem;background:var(--bg)}
+.btns{display:flex;gap:10px;margin-top:1rem}
+.btns .btn{flex:1}
+.thumb{display:block;width:100%;max-height:11rem;object-fit:contain;border-radius:.8rem;background:var(--line);margin-bottom:.8rem}
+.confetti{position:fixed;left:0;right:0;top:0;height:0;z-index:60;pointer-events:none}
+.confetti i{position:absolute;top:-10px;width:10px;height:16px;border-radius:2px;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(540deg);opacity:.9}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap" id="view"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="layer"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ================= 基本資料 ================= */
+var STORES = ['全聯', '大潤發', '其他'];
+var CATS = [
+  { k: '菜', n: '買菜', e: '🥬' }, { k: '日', n: '日用品', e: '🧻' }, { k: '吃', n: '吃飯', e: '🍜' },
+  { k: '車', n: '交通', e: '🚌' }, { k: '醫', n: '看病', e: '💊' }, { k: '禮', n: '人情', e: '🎁' }, { k: '他', n: '其他', e: '✨' }
+];
+var DEFAULT_FAVS = ['雞蛋', '牛奶', '豆腐', '青菜', '衛生紙', '洗衣精'];
+var FS = [18, 21, 24];
+var KEY = 'mama.v1';
+var DEF = { name: '媽媽', fs: 1, budget: 0, items: [], spends: [], favs: DEFAULT_FAVS.slice(), lastStore: '全聯', lastCat: '菜', hideInstall: false };
+
+var storageOK = true;
+function loadState() {
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY));
+    if (s && typeof s === 'object') {
+      var o = {}, k;
+      for (k in DEF) o[k] = (s[k] !== undefined && s[k] !== null) ? s[k] : DEF[k];
+      if (!(o.favs instanceof Array)) o.favs = DEFAULT_FAVS.slice();
+      return o;
+    }
+  } catch (e) { storageOK = false; }
+  return JSON.parse(JSON.stringify(DEF));
+}
+var S = loadState();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; } }
+
+/* ================= 小工具 ================= */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, p) {
+  var e = document.createElement(tag), k, i, c;
+  if (p) for (k in p) {
+    var v = p[k];
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (i = 2; i < arguments.length; i++) {
+    c = arguments[i];
+    if (c == null || c === false) continue;
+    if (Array.isArray(c)) c.forEach(function (x) { if (x) e.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+    else e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+function svg(inner, vb) {
+  var d = document.createElement('div');
+  d.innerHTML = '<svg viewBox="' + (vb || '0 0 40 40') + '" aria-hidden="true">' + inner + '</svg>';
+  return d.firstChild;
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function parseYmd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function daysFromToday(s) { var t = parseYmd(ymd(new Date())); return Math.round((parseYmd(s) - t) / 864e5); }
+function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+function mdLabel(s) { var d = parseYmd(s); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+var toastTimer = null;
+function hideToast() { $('#toast').className = ''; }
+function toast(msg, undo) {
+  var t = $('#toast');
+  t.textContent = '';
+  t.appendChild(el('span', { text: msg }));
+  if (undo) t.appendChild(el('button', { class: 'tbtn', text: '復原', onclick: function () { undo(); hideToast(); } }));
+  t.className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, undo ? 6000 : 2800);
+}
+function closeLayer() { var l = $('#layer'); l.textContent = ''; }
+function sheet(content) {
+  var l = $('#layer'); l.textContent = '';
+  var m = el('div', { class: 'modal', onclick: function (e) { if (e.target === m) closeLayer(); } }, el('div', { class: 'sheet' }, content));
+  l.appendChild(m);
+  return m;
+}
+function confirmDialog(msg, okText, onOk) {
+  sheet([
+    el('h3', { text: msg }),
+    el('div', { class: 'btns' },
+      el('button', { class: 'btn ghost', text: '不要', onclick: closeLayer }),
+      el('button', { class: 'btn danger', text: okText, onclick: function () { closeLayer(); onOk(); } }))
+  ]);
+}
+function textDialog(title, text) {
+  var ta = el('textarea', { readonly: true });
+  ta.value = text;
+  sheet([
+    el('h3', { text: title }),
+    el('p', { class: 'muted', text: '按「複製」，再到 LINE 貼上就可以了。' }),
+    ta,
+    el('div', { class: 'btns' },
+      el('button', { class: 'btn ghost', text: '關閉', onclick: closeLayer }),
+      el('button', { class: 'btn', text: '複製', onclick: function () {
+        function fallback() { ta.select(); ta.setSelectionRange(0, 99999); toast('已選取，請按住文字選「複製」'); }
+        try {
+          navigator.clipboard.writeText(text).then(function () { toast('已複製'); closeLayer(); }, fallback);
+        } catch (e) { fallback(); }
+      } }))
+  ]);
+}
+function shareText(text) {
+  if (navigator.share) {
+    navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') textDialog('傳給家人', text); });
+  } else textDialog('傳給家人', text);
+}
+function celebrate() {
+  var box = el('div', { class: 'confetti' }), cols = ['#f2b705', '#e8603c', '#2fa37a', '#4a90d9', '#d9528f'], i, s;
+  for (i = 0; i < 28; i++) {
+    s = el('i');
+    s.style.left = (Math.random() * 100) + '%';
+    s.style.background = cols[i % cols.length];
+    s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+    s.style.animationDelay = (Math.random() * 0.25) + 's';
+    s.style.animationDuration = (1.2 + Math.random() * 0.8) + 's';
+    box.appendChild(s);
+  }
+  document.body.appendChild(box);
+  setTimeout(function () { box.remove(); }, 2600);
+}
+function applyFont() { document.documentElement.style.fontSize = FS[S.fs] + 'px'; }
+
+/* ================= 照片（DM）存在 IndexedDB ================= */
+var dbp = null;
+function db() {
+  if (dbp) return dbp;
+  dbp = new Promise(function (res, rej) {
+    if (!window.indexedDB) { rej(new Error('no idb')); return; }
+    var r = indexedDB.open('mama-dm', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('dm', { keyPath: 'id' }); };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+  return dbp;
+}
+function idb(mode, fn) {
+  return db().then(function (d) {
+    return new Promise(function (res, rej) {
+      var tx = d.transaction('dm', mode), st = tx.objectStore('dm'), q = fn(st);
+      tx.oncomplete = function () { res(q && q.result); };
+      tx.onerror = function () { rej(tx.error); };
+    });
+  });
+}
+function dmAll() { return idb('readonly', function (s) { return s.getAll(); }).then(function (a) { return a || []; }); }
+function dmPut(o) { return idb('readwrite', function (s) { return s.put(o); }); }
+function dmDel(id) { return idb('readwrite', function (s) { return s.delete(id); }); }
+function dmClear() { return idb('readwrite', function (s) { return s.clear(); }); }
+function shrink(file) {
+  return new Promise(function (res, rej) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var max = 1600, sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.78));
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('img')); };
+    im.src = url;
+  });
+}
+function dmLeftText(exp) {
+  var n = daysFromToday(exp);
+  if (n < 0) return { t: '已過期', c: 'gone' };
+  if (n === 0) return { t: '今天最後一天', c: 'soon' };
+  if (n === 1) return { t: '明天到期', c: 'soon' };
+  if (n <= 3) return { t: '還有 ' + n + ' 天', c: 'soon' };
+  return { t: '還有 ' + n + ' 天', c: '' };
+}
+
+/* ================= 頁面外框 ================= */
+var view = $('#view');
+var PAGES = {};
+function head(title, right) {
+  return el('div', { class: 'top' },
+    el('a', { class: 'back', href: '#home' }, '‹ 回首頁'),
+    right || el('h1', { text: title }));
+}
+function titleRow(title) { return el('h1', { text: title, style: 'margin:0 0 .8rem .2rem' }); }
+function go() {
+  var h = (location.hash || '#home').slice(1);
+  var fn = PAGES[h] || PAGES.home;
+  closeLayer();
+  view.className = 'wrap enter';
+  view.textContent = '';
+  fn();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', go);
+
+/* ================= 首頁 ================= */
+var deferredInstall = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); deferredInstall = e;
+  if ((location.hash || '#home') === '#home') go();
+});
+function lunarText(d) {
+  try {
+    var s = new Intl.DateTimeFormat('zh-Hant-TW-u-ca-chinese', { dateStyle: 'long' }).format(d);
+    var m = s.match(/年(.+)$/);
+    return m ? '農曆' + m[1] : '';
+  } catch (e) { return ''; }
+}
+function greetWord(h) { return h < 5 ? '晚安' : h < 11 ? '早安' : h < 18 ? '午安' : '晚安'; }
+
+var ICON = {
+  list: '<path d="M6 16h28l-3 16a3 3 0 0 1-3 2.4H12A3 3 0 0 1 9 32L6 16z"/><path d="M13 16l5-9M27 16l-5-9M15 22v7M20 22v7M25 22v7"/>',
+  money: '<circle cx="20" cy="20" r="14"/><path d="M20 11v18M24.5 15c-1-1.3-2.600-2-4.500-2-2.700 0-4.500 1.300-4.500 3.300 0 4.800 9 2.400 9 7.200 0 2-1.900 3.300-4.600 3.300-1.900 0-3.600-.7-4.800-2"/>',
+  flyer: '<rect x="7" y="6" width="26" height="28" rx="3.500"/><path d="M12 13h16M12 19h8M12 25h8"/><rect x="22" y="18" width="6.500" height="9" rx="1.500"/>'
+};
+function tile(href, cls, icon, label) {
+  var sub = el('div', { class: 'ts', text: ' ' });
+  var a = el('a', { class: 'tile ' + cls, href: href }, svg(ICON[icon]), el('div', null, el('div', { class: 'tl', text: label }), sub));
+  a._sub = sub;
+  return a;
+}
+PAGES.home = function () {
+  var now = new Date(), lun = lunarText(now);
+  var dparts = [(now.getMonth() + 1) + '月' + now.getDate() + '日', '星期' + '日一二三四五六'.charAt(now.getDay())];
+  if (lun) dparts.push(lun);
+  view.appendChild(el('div', { class: 'homehead' },
+    el('div', { class: 'hello' },
+      el('div', { class: 'g', text: S.name + '，' + greetWord(now.getHours()) }),
+      el('div', { class: 'd' }, dparts.map(function (t) { return el('span', { class: 'dp', text: t }); }))),
+    el('button', { class: 'gearbtn gear', onclick: function () { location.hash = '#setup'; } }, '設定')));
+
+  if (deferredInstall && !S.hideInstall) {
+    view.appendChild(el('div', { class: 'card install' },
+      el('p', { text: '放一個圖示在手機桌面，下次一按就開。' }),
+      el('button', { class: 'btn', text: '放到桌面', onclick: function () {
+        deferredInstall.prompt();
+        deferredInstall.userChoice.then(function () { deferredInstall = null; go(); });
+      } }),
+      el('button', { class: 'rm', text: '不用', onclick: function () { S.hideInstall = true; save(); go(); } })));
+  }
+
+  var tList = tile('#list', 't-list wide', 'list', '買東西');
+  var tMoney = tile('#money', 't-money', 'money', '記帳');
+  var tFlyer = tile('#flyers', 't-flyer', 'flyer', 'DM 傳單');
+  view.appendChild(el('div', { class: 'grid' }, tList, tMoney, tFlyer));
+
+  var undone = S.items.filter(function (i) { return !i.d; }).length;
+  tList._sub.textContent = S.items.length === 0 ? '先記下來' : undone ? '還有 ' + undone + ' 樣沒買' : '都買齊了';
+  var today = ymd(new Date());
+  var todaySum = S.spends.filter(function (x) { return x.y === today; }).reduce(function (a, x) { return a + x.a; }, 0);
+  tMoney._sub.textContent = todaySum ? '今天花了 ' + money(todaySum) : '今天還沒記';
+  tFlyer._sub.textContent = '拍下來不忘';
+  dmAll().then(function (all) {
+    var act = all.filter(function (d) { return daysFromToday(d.exp) >= 0; }).sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });
+    if (act.length) tFlyer._sub.textContent = act[0].store + ' ' + dmLeftText(act[0].exp).t;
+  }).catch(function () {});
+};
+
+/* ================= 買東西清單 ================= */
+var listFilter = '全部', addStore = null, freshId = null;
+function listText() {
+  var lines = ['【' + S.name + '的購物清單】'];
+  STORES.forEach(function (st) {
+    var its = S.items.filter(function (i) { return !i.d && i.s === st; });
+    if (its.length) { lines.push(st + '：'); its.forEach(function (i) { lines.push('□ ' + i.t); }); }
+  });
+  if (lines.length === 1) lines.push('（目前沒有要買的）');
+  return lines.join('\n');
+}
+function listen(btn, onText) {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('這支手機不能用語音'); return; }
+  var r;
+  try { r = new SR(); } catch (e) { toast('語音暫時不能用'); return; }
+  r.lang = 'zh-TW'; r.interimResults = false; r.maxAlternatives = 1;
+  btn.classList.add('on');
+  r.onresult = function (e) { try { onText(e.results[0][0].transcript); } catch (x) {} };
+  r.onerror = function (e) { toast(e && e.error === 'not-allowed' ? '這裡不能用麥克風（裝到桌面的版本可以）' : '沒聽清楚，再說一次'); };
+  r.onend = function () { btn.classList.remove('on'); };
+  try { r.start(); } catch (e) { btn.classList.remove('on'); toast('語音暫時不能用'); }
+}
+PAGES.list = function () {
+  if (!addStore) addStore = S.lastStore;
+  var input = el('input', { type: 'text', id: 'newItem', placeholder: '想買什麼？', enterkeyhint: 'done', autocomplete: 'off' });
+  var targetBtn = el('button', { class: 'chip on', onclick: function () {
+    addStore = STORES[(STORES.indexOf(addStore) + 1) % STORES.length]; S.lastStore = addStore; save(); paintTarget();
+  } });
+  var chipsBox = el('div', { class: 'chips' });
+  var hintBox = el('div'), quickBox = el('div', { class: 'quick' }), listBox = el('div');
+  var mic = el('button', { class: 'mic', 'aria-label': '用說的', onclick: function () {
+    listen(mic, function (t) {
+      var parts = t.split(/[、，,。\s]+|還有|和|跟|以及|然後|再來/).map(function (x) { return x.trim(); }).filter(Boolean);
+      parts.forEach(function (p) { addItem(p, true); });
+      if (parts.length) toast('加了 ' + parts.length + ' 樣：' + parts.join('、'));
+    });
+  } }, svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', '0 0 24 24'));
+
+  function paintTarget() { targetBtn.textContent = '加到：' + addStore + '　（點一下換）'; }
+  function paintChips() {
+    chipsBox.textContent = '';
+    ['全部'].concat(STORES).forEach(function (s) {
+      chipsBox.appendChild(el('button', { class: 'chip' + (listFilter === s ? ' on' : ''), text: s, onclick: function () {
+        listFilter = s; if (s !== '全部') { addStore = s; S.lastStore = s; save(); paintTarget(); }
+        paintChips(); paintList();
+      } }));
+    });
+  }
+  function addItem(text, quiet) {
+    text = (text || '').trim();
+    if (!text) return;
+    var it = { id: uid(), t: text, s: addStore, d: false, ts: Date.now() };
+    S.items.push(it);
+    S.lastStore = addStore; save(); freshId = it.id;
+    if (!quiet) vibrate(15);
+    paintList();
+  }
+  function toggle(it) {
+    var before = visible().filter(function (x) { return !x.d; }).length;
+    it.d = !it.d; save(); vibrate(12);
+    paintList();
+    var after = visible().filter(function (x) { return !x.d; }).length;
+    if (it.d && before > 0 && after === 0) { celebrate(); toast('都買齊了，辛苦了！'); }
+  }
+  function remove(it) {
+    var idx = S.items.indexOf(it);
+    S.items.splice(idx, 1); save(); paintList();
+    toast('已刪掉「' + it.t + '」', function () { S.items.splice(Math.min(idx, S.items.length), 0, it); save(); paintList(); });
+  }
+  function visible() { return S.items.filter(function (i) { return listFilter === '全部' || i.s === listFilter; }); }
+  function isFav(t) { return S.favs.indexOf(t) >= 0; }
+  function toggleFav(t) {
+    if (isFav(t)) { S.favs.splice(S.favs.indexOf(t), 1); toast('「' + t + '」不再列為常買'); }
+    else { S.favs.push(t); toast('「' + t + '」已加入常買'); }
+    save(); paintList();
+  }
+  function paintQuick() {
+    quickBox.textContent = '';
+    var have = {}; S.items.forEach(function (i) { if (!i.d) have[i.t + '|' + addStore] = 1; });
+    var shown = S.favs.filter(function (n) { return !have[n + '|' + addStore]; });
+    shown.forEach(function (n) {
+      quickBox.appendChild(el('button', { class: 'chip', text: '＋ ' + n, onclick: function () { addItem(n); } }));
+    });
+    if (!S.favs.length) quickBox.appendChild(el('span', { class: 'muted', text: '按右上「編輯」，把常買的東西放進來。' }));
+    else if (!shown.length) quickBox.appendChild(el('span', { class: 'muted', text: '常買的都在清單上了。' }));
+  }
+  function editFavs() {
+    var box = el('div'), inp = el('input', { type: 'text', id: 'favIn', placeholder: '例如：豆漿', autocomplete: 'off', enterkeyhint: 'done' });
+    function paintBox() {
+      box.textContent = '';
+      if (!S.favs.length) box.appendChild(el('div', { class: 'empty', text: '還沒有常買的東西。在下面加一個。' }));
+      S.favs.forEach(function (f) {
+        box.appendChild(el('div', { class: 'row' },
+          el('span', { class: 'rt', text: f, style: 'cursor:default' }),
+          el('button', { class: 'del', 'aria-label': '不再常買' + f, onclick: function () { S.favs.splice(S.favs.indexOf(f), 1); save(); paintBox(); paintQuick(); } }, '✕')));
+      });
+    }
+    function addFav() {
+      var t = inp.value.trim();
+      if (!t) return;
+      if (isFav(t)) { toast('「' + t + '」已經在常買裡了'); return; }
+      S.favs.push(t); save(); inp.value = ''; paintBox(); paintQuick(); paintList();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addFav(); });
+    sheet([
+      el('h3', { text: '常買的東西' }),
+      el('p', { class: 'muted', style: 'margin:0 0 .5rem', text: '這些會排在清單上面，點一下就加進去。' }),
+      box,
+      el('div', { class: 'addrow', style: 'margin-top:.9rem' }, inp, el('button', { class: 'btn', text: '加入常買', onclick: addFav })),
+      el('div', { class: 'btns' }, el('button', { class: 'btn soft', text: '完成', onclick: function () { closeLayer(); paintList(); } }))
+    ]);
+    paintBox();
+  }
+  function paintList() {
+    listBox.textContent = '';
+    paintQuick();
+    var vis = visible();
+    if (!vis.length) {
+      listBox.appendChild(el('div', { class: 'empty', text: '清單是空的。點上面的字，或按麥克風說一聲，就會加進來。' }));
+      return;
+    }
+    var groups = listFilter === '全部' ? STORES : [listFilter];
+    groups.forEach(function (g) {
+      var its = vis.filter(function (i) { return i.s === g; });
+      if (!its.length) return;
+      its.sort(function (a, b) { return (a.d - b.d) || (a.ts - b.ts); });
+      var left = its.filter(function (i) { return !i.d; }).length;
+      if (listFilter === '全部') listBox.appendChild(el('div', { class: 'gh' }, el('span', { text: g }), el('small', { text: left ? '還有 ' + left + ' 樣' : '買齊了' })));
+      its.forEach(function (it) {
+        var row = el('div', { class: 'row' + (it.d ? ' done' : '') + (freshId === it.id ? ' fresh' : '') },
+          el('button', { class: 'chk', role: 'checkbox', 'aria-checked': it.d ? 'true' : 'false', 'aria-label': it.t + '，買好了', onclick: function () { toggle(it); } },
+            svg('<path d="M4 12.5l5 5 11-11" />', '0 0 24 24')),
+          el('span', { class: 'rt', text: it.t, onclick: function () { toggle(it); } }),
+          el('button', { class: 'star' + (isFav(it.t) ? ' on' : ''), 'aria-label': (isFav(it.t) ? '不再常買' : '設成常買') + it.t, onclick: function () { toggleFav(it.t); } }, isFav(it.t) ? '★' : '☆'),
+          el('button', { class: 'del', 'aria-label': '刪掉' + it.t, onclick: function () { remove(it); } }, '✕'));
+        listBox.appendChild(row);
+      });
+    });
+    freshId = null;
+    var anyDone = vis.some(function (i) { return i.d; });
+    listBox.appendChild(el('div', { class: 'foot' },
+      el('button', { class: 'btn', text: '傳給家人', onclick: function () { shareText(listText()); } }),
+      anyDone ? el('button', { class: 'btn ghost', text: '清掉買好的', onclick: function () {
+        var removed = S.items.filter(function (i) { return i.d && (listFilter === '全部' || i.s === listFilter); });
+        S.items = S.items.filter(function (i) { return removed.indexOf(i) < 0; }); save(); paintList();
+        toast('清掉 ' + removed.length + ' 樣', function () { S.items = S.items.concat(removed); save(); paintList(); });
+      } }) : null));
+  }
+  function paintHint() {
+    dmAll().then(function (all) {
+      var act = all.filter(function (d) { return daysFromToday(d.exp) >= 0; });
+      if (!act.length) return;
+      act.sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });
+      var d = act[0];
+      hintBox.appendChild(el('a', { class: 'hint', href: '#flyers' }, el('span', { text: d.store + ' DM ' + dmLeftText(d.exp).t + '　→ 進店前看一下' })));
+    }).catch(function () {});
+  }
+
+  view.appendChild(head());
+  view.appendChild(titleRow('買東西清單'));
+  view.appendChild(chipsBox);
+  view.appendChild(el('div', { class: 'addrow' }, input, mic,
+    el('button', { class: 'btn', text: '加入', onclick: function () { addItem(input.value); input.value = ''; input.focus(); } })));
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { addItem(input.value); input.value = ''; } });
+  view.appendChild(el('div', { class: 'target' }, targetBtn));
+  view.appendChild(el('div', { class: 'qhead' }, el('span', { text: '常買的（點一下加入）' }), el('button', { class: 'chip', text: '編輯', onclick: editFavs })));
+  view.appendChild(quickBox);
+  view.appendChild(hintBox);
+  view.appendChild(listBox);
+  paintTarget(); paintChips(); paintList(); paintHint();
+};
+
+/* ================= 記帳 ================= */
+var mAmt = '', mCat = null, mDate = null, mMonth = 0;
+function catOf(k) { for (var i = 0; i < CATS.length; i++) if (CATS[i].k === k) return CATS[i]; return CATS[CATS.length - 1]; }
+function monthParts(off) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }
+function monthKey(off) { var q = monthParts(off); return q.y + '-' + pad2(q.m); }
+function monthOffsetOf(y) { var d = parseYmd(y), n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); }
+function dateLabel(y) {
+  var n = daysFromToday(y);
+  return mdLabel(y) + (n === 0 ? '（今天）' : n === -1 ? '（昨天）' : n === -2 ? '（前天）' : '');
+}
+PAGES.money = function () {
+  if (!mCat) mCat = S.lastCat;
+  mDate = null; mMonth = 0;      // 每次進來都從「今天、這個月」開始
+  var amtBox = el('div', { class: 'amount' }, el('span', { class: 'cur', text: '$' }), el('span', { class: 'num', text: '0' }));
+  var catBox = el('div', { class: 'cats' }), saveBtn, monthBar = el('div', { class: 'monthbar' }), dateBtn = el('button', { class: 'datebtn', onclick: openDate });
+  var sumBox = el('div'), recBox = el('div');
+
+  function paintAmt(pop) {
+    $('.num', amtBox).textContent = mAmt ? Number(mAmt).toLocaleString('en-US') : '0';
+    saveBtn.disabled = !(+mAmt > 0);
+    if (pop) { amtBox.classList.remove('pop'); void amtBox.offsetWidth; amtBox.classList.add('pop'); }
+  }
+  function paintCats() {
+    catBox.textContent = '';
+    CATS.forEach(function (c) {
+      catBox.appendChild(el('button', { class: 'cat' + (mCat === c.k ? ' on' : ''), onclick: function () { mCat = c.k; paintCats(); } },
+        el('span', { class: 'e', text: c.e }), el('span', { text: c.n })));
+    });
+  }
+  function paintMonth() {
+    var cur = monthParts(mMonth), prev = monthParts(mMonth - 1), next = monthParts(mMonth + 1);
+    monthBar.className = 'monthbar' + (mMonth ? ' past' : '');
+    monthBar.textContent = '';
+    monthBar.appendChild(el('button', { class: 'mb', 'aria-label': '看' + prev.m + '月', onclick: function () { mMonth--; paintMonth(); paintSummary(); } }, '‹ ' + prev.m + '月'));
+    monthBar.appendChild(el('div', { class: 'mcur' }, el('b', { text: cur.m + '月' }), el('small', { text: cur.y + '年' + (mMonth === 0 ? '　這個月' : '　不是這個月') })));
+    monthBar.appendChild(el('button', { class: 'mb', disabled: mMonth >= 0, 'aria-label': '看' + next.m + '月', onclick: function () { mMonth++; paintMonth(); paintSummary(); } }, next.m + '月 ›'));
+  }
+  function paintDate() {
+    var y = mDate || ymd(new Date());
+    dateBtn.className = 'datebtn' + (mDate ? ' off' : '');
+    dateBtn.textContent = '';
+    dateBtn.appendChild(el('span', { class: 'muted', text: '記在' }));
+    dateBtn.appendChild(el('b', { text: dateLabel(y) }));
+    dateBtn.appendChild(el('span', { class: 'chg', text: '改日期' }));
+  }
+  function setDate(y) {
+    mDate = (y && y !== ymd(new Date())) ? y : null;
+    mMonth = monthOffsetOf(mDate || ymd(new Date()));
+    paintDate(); paintMonth(); paintSummary();
+  }
+  function openDate() {
+    var today = ymd(new Date());
+    var inp = el('input', { type: 'date', id: 'mDateIn', max: today, value: mDate || today });
+    function quick(n, label) {
+      return el('button', { class: 'chip', text: label, onclick: function () { var d = new Date(); d.setDate(d.getDate() - n); closeLayer(); setDate(ymd(d)); } });
+    }
+    sheet([
+      el('h3', { text: '這筆是哪一天花的？' }),
+      el('div', { class: 'chips' }, quick(0, '今天'), quick(1, '昨天'), quick(2, '前天')),
+      el('p', { class: 'muted', style: 'margin:.2rem 0 .5rem', text: '或是選別天（可以補記以前的月份）：' }),
+      inp,
+      el('div', { class: 'btns' },
+        el('button', { class: 'btn ghost', text: '不改了', onclick: closeLayer }),
+        el('button', { class: 'btn', text: '確定', onclick: function () {
+          if (!inp.value) { toast('請先選一天'); return; }
+          if (inp.value > today) { toast('還沒到的日子不能記'); return; }
+          closeLayer(); setDate(inp.value);
+        } }))
+    ]);
+  }
+  function press(k) {
+    if (k === 'b') mAmt = mAmt.slice(0, -1);
+    else if (mAmt.length < 7) { mAmt = (mAmt + k).replace(/^0+(?=\d)/, ''); }
+    vibrate(8); paintAmt(true);
+  }
+  function saveEntry() {
+    var a = +mAmt; if (!(a > 0)) return;
+    var y = mDate || ymd(new Date()), d = parseYmd(y);
+    d.setHours(12, 0, 0, 0);
+    var x = { id: uid(), a: a, c: mCat, ts: mDate ? d.getTime() : Date.now(), y: y };
+    S.spends.push(x); S.lastCat = mCat; save();
+    mAmt = ''; mMonth = monthOffsetOf(y);
+    paintAmt(true); paintMonth(); paintSummary();
+    vibrate(20); toast('已記下 ' + money(a) + '　' + catOf(x.c).n + '（' + mdLabel(y) + '）', function () {
+      S.spends.splice(S.spends.indexOf(x), 1); save(); paintSummary();
+    });
+  }
+  function paintSummary() {
+    sumBox.textContent = ''; recBox.textContent = '';
+    var key = monthKey(mMonth), rows = S.spends.filter(function (x) { return x.y.slice(0, 7) === key; });
+    var tot = rows.reduce(function (a, x) { return a + x.a; }, 0), by = {};
+    rows.forEach(function (x) { by[x.c] = (by[x.c] || 0) + x.a; });
+    var mnum = monthParts(mMonth).m;
+    var card = el('div', { class: 'card' },
+      el('div', { class: 'muted', text: mnum + '月 合計' }),
+      el('div', { class: 'big', style: 'font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums', text: money(tot) }));
+    if (S.budget > 0) {
+      var pct = Math.min(100, tot / S.budget * 100), cls = tot > S.budget ? 'bad' : pct >= 80 ? 'warn' : '';
+      var fill = el('i', { class: cls });
+      card.appendChild(el('div', { class: 'bud' },
+        el('div', { class: 'muted', text: tot > S.budget ? '超出預算 ' + money(tot - S.budget) : '預算 ' + money(S.budget) + '，還剩 ' + money(S.budget - tot) }),
+        el('div', { class: 'track' }, fill)));
+      setTimeout(function () { fill.style.width = pct + '%'; }, 30);
+    }
+    var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
+    if (keys.length) {
+      var max = by[keys[0]];
+      card.appendChild(el('h2', { text: '花在哪裡', style: 'margin-top:1rem' }));
+      keys.forEach(function (k) {
+        var f = el('i');
+        card.appendChild(el('div', { class: 'cb' }, el('span', { text: catOf(k).e + ' ' + catOf(k).n }), el('div', { class: 'track', style: 'margin:0' }, f), el('span', { class: 'v', text: money(by[k]) })));
+        setTimeout(function () { f.style.width = (by[k] / max * 100) + '%'; }, 30);
+      });
+    }
+    sumBox.appendChild(card);
+
+    var recent = rows.slice().sort(function (a, b) { return a.y === b.y ? b.ts - a.ts : (a.y < b.y ? 1 : -1); }).slice(0, 120);
+    if (!recent.length) { recBox.appendChild(el('div', { class: 'empty', text: mMonth === 0 ? '這個月還沒有記錄。花了錢，按上面的數字就能記。' : mnum + '月沒有記錄。' })); return; }
+    recBox.appendChild(el('h2', { text: mnum + '月的記錄' }));
+    var lastDay = null, today = ymd(new Date()), yest = ymd(new Date(Date.now() - 864e5));
+    recent.forEach(function (x) {
+      if (x.y !== lastDay) {
+        lastDay = x.y;
+        var dayTot = rows.filter(function (r) { return r.y === x.y; }).reduce(function (a, r) { return a + r.a; }, 0);
+        recBox.appendChild(el('div', { class: 'dayh' }, el('span', { text: x.y === today ? '今天' : x.y === yest ? '昨天' : mdLabel(x.y) }), el('span', { text: money(dayTot) })));
+      }
+      recBox.appendChild(el('div', { class: 'er' },
+        el('span', { class: 'e', text: catOf(x.c).e }), el('span', { class: 'n', text: catOf(x.c).n }), el('span', { class: 'a', text: money(x.a) }),
+        el('button', { class: 'del', 'aria-label': '刪掉這筆', onclick: function () {
+          var i = S.spends.indexOf(x); S.spends.splice(i, 1); save(); paintSummary();
+          toast('已刪掉 ' + money(x.a), function () { S.spends.push(x); save(); paintSummary(); });
+        } }, '✕')));
+    });
+  }
+
+  view.appendChild(head());
+  view.appendChild(titleRow('記帳'));
+  view.appendChild(monthBar);
+  view.appendChild(amtBox);
+  view.appendChild(dateBtn);
+  view.appendChild(catBox);
+  var pad = el('div', { class: 'pad' });
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'b'].forEach(function (k) {
+    pad.appendChild(el('button', { class: 'key', 'aria-label': k === 'b' ? '倒退' : k, text: k === 'b' ? '⌫' : k, onclick: function () { press(k); } }));
+  });
+  view.appendChild(pad);
+  saveBtn = el('button', { class: 'btn block', text: '記下來', onclick: saveEntry });
+  view.appendChild(saveBtn);
+  view.appendChild(el('div', { style: 'height:1.4rem' }));
+  view.appendChild(sumBox);
+  view.appendChild(recBox);
+  paintAmt(false); paintCats(); paintMonth(); paintDate(); paintSummary();
+};
+
+/* ================= DM 傳單 ================= */
+var dmFilter = '全部';
+PAGES.flyers = function () {
+  var listBox = el('div'), chipsBox = el('div', { class: 'chips' }), expiredOpen = false;
+  var camIn = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, id: 'dmCam' });
+  var galIn = el('input', { type: 'file', accept: 'image/*', hidden: true, id: 'dmGal' });
+  function onFile(e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    shrink(f).then(addForm).catch(function () { toast('這張照片打不開，換一張試試'); });
+  }
+  camIn.addEventListener('change', onFile); galIn.addEventListener('change', onFile);
+
+  function addForm(dataUrl) {
+    var store = dmFilter === '全部' ? S.lastStore : dmFilter;
+    var d = new Date(); d.setDate(d.getDate() + 7);
+    var exp = ymd(d);
+    var storeBox = el('div', { class: 'chips' }), dateIn = el('input', { type: 'date', id: 'dmExp', value: exp });
+    function paintStore() {
+      storeBox.textContent = '';
+      STORES.forEach(function (s) { storeBox.appendChild(el('button', { class: 'chip' + (store === s ? ' on' : ''), text: s, onclick: function () { store = s; paintStore(); } })); });
+    }
+    function setDays(n) { var x = new Date(); x.setDate(x.getDate() + n); dateIn.value = ymd(x); }
+    function sunday() { var x = new Date(), n = (7 - x.getDay()) % 7; setDays(n); }
+    paintStore();
+    sheet([
+      el('img', { class: 'thumb', src: dataUrl, alt: '剛拍的 DM' }),
+      el('h3', { text: '這是哪一家的 DM？' }), storeBox,
+      el('h3', { text: '到哪一天為止？' }),
+      el('div', { class: 'chips' },
+        el('button', { class: 'chip', text: '這個星期日', onclick: sunday }),
+        el('button', { class: 'chip', text: '一個星期後', onclick: function () { setDays(7); } }),
+        el('button', { class: 'chip', text: '兩個星期後', onclick: function () { setDays(14); } })),
+      dateIn,
+      el('div', { class: 'btns' },
+        el('button', { class: 'btn ghost', text: '不存了', onclick: closeLayer }),
+        el('button', { class: 'btn', text: '存起來', onclick: function () {
+          if (!dateIn.value) { toast('請選到期日'); return; }
+          dmPut({ id: uid(), store: store, exp: dateIn.value, img: dataUrl, ts: Date.now() }).then(function () {
+            S.lastStore = store; save(); closeLayer(); dmFilter = store; paint(); toast('存好了，進店前來看');
+          }).catch(function () { toast('這支手機存不下照片'); });
+        } }))
+    ]);
+  }
+  function openViewer(d) {
+    var l = $('#layer'); l.textContent = '';
+    var lt = dmLeftText(d.exp);
+    l.appendChild(el('div', { class: 'viewer' },
+      el('div', { class: 'bar' },
+        el('button', { class: 'btn', text: '‹ 關閉', onclick: closeLayer }),
+        el('div', { style: 'text-align:center;flex:1' }, el('b', { text: d.store }), el('div', { text: '到 ' + mdLabel(d.exp) + '　' + lt.t, style: 'font-size:.85rem;opacity:.85' })),
+        el('button', { class: 'btn ghost', style: 'color:#fff;border-color:rgba(255,255,255,.35)', text: '刪掉', onclick: function () {
+          confirmDialog('這張 DM 要刪掉嗎？', '刪掉', function () { dmDel(d.id).then(function () { closeLayer(); paint(); toast('已刪掉'); }); });
+        } })),
+      el('div', { class: 'pic' }, el('img', { src: d.img, alt: d.store + ' DM' }))));
+  }
+  function card(d) {
+    var lt = dmLeftText(d.exp);
+    return el('button', { class: 'dm', onclick: function () { openViewer(d); } },
+      el('img', { src: d.img, alt: '' }),
+      el('div', { class: 'info' }, el('span', { class: 'badge', text: d.store }), el('span', { class: 'left ' + lt.c, text: lt.t }), el('span', { class: 'muted', text: '到 ' + mdLabel(d.exp) })));
+  }
+  function paintChips() {
+    chipsBox.textContent = '';
+    ['全部'].concat(STORES).forEach(function (s) {
+      chipsBox.appendChild(el('button', { class: 'chip' + (dmFilter === s ? ' on' : ''), text: s, onclick: function () { dmFilter = s; paintChips(); paint(); } }));
+    });
+  }
+  function paint() {
+    listBox.textContent = '';
+    dmAll().then(function (all) {
+      var vis = all.filter(function (d) { return dmFilter === '全部' || d.store === dmFilter; });
+      var act = vis.filter(function (d) { return daysFromToday(d.exp) >= 0; }).sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });
+      var old = vis.filter(function (d) { return daysFromToday(d.exp) < 0; }).sort(function (a, b) { return a.exp < b.exp ? 1 : -1; });
+      if (!act.length) listBox.appendChild(el('div', { class: 'empty', text: '還沒有有效的 DM。拿到傳單，拍一張存起來。' }));
+      else listBox.appendChild(el('div', { class: 'cards' }, act.map(card)));
+      if (old.length) {
+        listBox.appendChild(el('h2', { text: '過期的（' + old.length + '）' }));
+        if (!expiredOpen) listBox.appendChild(el('button', { class: 'btn ghost block', text: '展開看看', onclick: function () { expiredOpen = true; paint(); } }));
+        else {
+          listBox.appendChild(el('div', { class: 'cards', style: 'opacity:.7' }, old.map(card)));
+          listBox.appendChild(el('button', { class: 'btn ghost block', style: 'margin-top:12px', text: '過期的全部清掉', onclick: function () {
+            confirmDialog('過期的 ' + old.length + ' 張要全部刪掉嗎？', '全部刪掉', function () {
+              Promise.all(old.map(function (d) { return dmDel(d.id); })).then(function () { paint(); toast('清好了'); });
+            });
+          } }));
+        }
+      }
+    }).catch(function () {
+      listBox.appendChild(el('div', { class: 'empty', text: '這支手機沒辦法存照片。' }));
+    });
+  }
+
+  view.appendChild(head());
+  view.appendChild(titleRow('DM 傳單'));
+  view.appendChild(el('div', { class: 'two' },
+    el('button', { class: 'btn', text: '拍下 DM', onclick: function () { camIn.click(); } }),
+    el('button', { class: 'btn soft', text: '從相簿選', onclick: function () { galIn.click(); } })));
+  view.appendChild(camIn); view.appendChild(galIn);
+  view.appendChild(chipsBox);
+  view.appendChild(listBox);
+  paintChips(); paint();
+};
+
+/* ================= 設定 ================= */
+function exportAll() {
+  dmAll().catch(function () { return []; }).then(function (dm) {
+    var blob = new Blob([JSON.stringify({ v: 1, state: S, dm: dm })], { type: 'application/json' });
+    var a = el('a', { href: URL.createObjectURL(blob), download: 'mama-backup-' + ymd(new Date()) + '.json' });
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('備份檔已下載');
+  });
+}
+PAGES.setup = function () {
+  var nameIn = el('input', { type: 'text', id: 'sName', value: S.name, autocomplete: 'off' });
+  nameIn.addEventListener('input', function () { S.name = nameIn.value.trim() || '媽媽'; save(); });
+  var budIn = el('input', { type: 'number', id: 'sBud', inputmode: 'numeric', placeholder: '不設定就留空', value: S.budget ? String(S.budget) : '' });
+  budIn.addEventListener('input', function () { S.budget = Math.max(0, Math.floor(+budIn.value || 0)); save(); });
+  var seg = el('div', { class: 'seg' });
+  function paintSeg() {
+    seg.textContent = '';
+    ['標準', '大', '特大'].forEach(function (t, i) {
+      seg.appendChild(el('button', { class: 'chip' + (S.fs === i ? ' on' : ''), text: t, onclick: function () { S.fs = i; save(); applyFont(); paintSeg(); } }));
+    });
+  }
+  var fileIn = el('input', { type: 'file', accept: '.json,application/json', hidden: true, id: 'sRestore' });
+  fileIn.addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var o; try { o = JSON.parse(r.result); } catch (x) { o = null; }
+      if (!o || !o.state || typeof o.state !== 'object') { toast('這不是備份檔'); return; }
+      confirmDialog('用這個備份取代現在的資料嗎？', '取代', function () {
+        var k, n = {}; for (k in DEF) n[k] = (o.state[k] !== undefined && o.state[k] !== null) ? o.state[k] : DEF[k];
+        S = n; save(); applyFont();
+        dmClear().catch(function () {}).then(function () { return Promise.all((o.dm || []).map(dmPut)); }).catch(function () {}).then(function () { toast('還原好了'); go(); });
+      });
+    };
+    r.readAsText(f);
+  });
+  view.appendChild(head());
+  view.appendChild(titleRow('設定'));
+  paintSeg();
+  view.appendChild(el('div', { class: 'set' },
+    el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sName', text: '要叫她什麼？' }), nameIn),
+    el('div', { class: 'card' }, el('span', { class: 'lab', text: '字的大小' }), seg),
+    el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sBud', text: '每個月菜錢預算（元）' }), budIn),
+    deferredInstall ? el('button', { class: 'btn block', text: '放到手機桌面', onclick: function () { deferredInstall.prompt(); } }) : null,
+    el('div', { class: 'card' },
+      el('span', { class: 'lab', text: '備份' }),
+      el('p', { class: 'muted', style: 'margin:0 0 .7rem', text: '資料只存在這支手機裡。換手機、或清除瀏覽資料以前，先備份一份。' }),
+      el('div', { class: 'two', style: 'margin:0' },
+        el('button', { class: 'btn soft', text: '下載備份', onclick: exportAll }),
+        el('button', { class: 'btn soft', text: '從備份還原', onclick: function () { fileIn.click(); } })),
+      fileIn),
+    el('button', { class: 'btn ghost block', text: '清除全部資料', onclick: function () {
+      confirmDialog('全部清掉，無法復原。確定嗎？', '全部清掉', function () {
+        S = JSON.parse(JSON.stringify(DEF)); save(); applyFont(); dmClear().catch(function () {}).then(function () { toast('已清除'); location.hash = '#home'; });
+      });
+    } }),
+    storageOK ? null : el('p', { class: 'muted', text: '這個瀏覽器不讓我們存資料，關掉後會不見。' })));
+};
+
+/* ================= 啟動 ================= */
+applyFont();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+go();
+window.__mama = { S: function () { return S; }, go: go };
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>
