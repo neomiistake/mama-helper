@@ -36,7 +36,7 @@
   --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.35); color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{font-size:21px}
+html{font-size:21px;touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:1rem;line-height:1.45;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
@@ -1047,6 +1047,7 @@ PAGES.setup = function () {
 applyFont();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 go();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 window.__mama = { S: function () { return S; }, go: go, icon: iconFor, lookup: iconLookup };
 })();
 </script>
