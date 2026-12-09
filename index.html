@@ -99,6 +99,12 @@ input:focus{outline:none;border-color:var(--accent)}
 .quick .chip{min-height:2.6rem;font-size:.95rem;font-weight:600}
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:.9rem .2rem .3rem;font-weight:800;color:var(--dim);font-size:.9rem}
 .qhead .chip{min-height:2.3rem;font-size:.85rem}
+.ic{flex:none;width:2.3rem;height:2.3rem;border:0;border-radius:50%;background:var(--accent-soft);font-size:1.35rem;line-height:1;cursor:pointer;display:grid;place-items:center}
+.ic.auto{background:transparent;border:2px dashed var(--line)}
+.picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:.5rem 0}
+.picks button{aspect-ratio:1;border:2px solid var(--line);border-radius:.9rem;background:var(--bg);font-size:1.5rem;line-height:1;cursor:pointer}
+.picks button:active{transform:scale(.92)}
+.picks button.on{border-color:var(--accent);background:var(--accent-soft)}
 .star{flex:none;width:2.6rem;height:2.6rem;border:0;border-radius:50%;background:transparent;color:var(--dim);font-size:1.5rem;line-height:1;cursor:pointer}
 .star.on{color:#d99a14}
 .monthbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:.9rem;padding:.6rem;border-radius:1.2rem;background:var(--surface);box-shadow:var(--shadow)}
@@ -115,7 +121,7 @@ input:focus{outline:none;border-color:var(--accent)}
 .tile.wide{grid-column:span 2;min-height:7.5rem;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.1rem}
 .gh{display:flex;justify-content:space-between;align-items:baseline;margin:1.1rem .2rem .2rem;font-weight:800}
 .gh small{font-weight:600;color:var(--dim)}
-.row{display:flex;align-items:center;gap:.8rem;min-height:3.7rem;padding:.3rem .2rem;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:.55rem;min-height:3.7rem;padding:.3rem .2rem;border-bottom:1px solid var(--line)}
 .row.fresh{animation:slidein .35s ease-out}
 @keyframes slidein{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
 .chk{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:3px solid var(--accent);background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
@@ -126,6 +132,7 @@ input:focus{outline:none;border-color:var(--accent)}
 .row.done .rt{color:var(--dim);text-decoration:line-through;text-decoration-thickness:2px}
 .del{flex:none;width:2.6rem;height:2.6rem;border:0;border-radius:50%;background:transparent;color:var(--dim);font-size:1.1rem;cursor:pointer}
 .del:active{background:var(--accent-soft)}
+@media (max-width:400px){.row{gap:.35rem}.row .chk{width:2.1rem;height:2.1rem}.row .ic{width:1.9rem;height:1.9rem;font-size:1.15rem}.row .star,.row .del{width:2.1rem;height:2.1rem}.row .star{font-size:1.3rem}.rt{font-size:1.05rem}}
 .foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.4rem}
 .foot .btn{flex:1 1 9rem}
 .hint{display:flex;gap:10px;align-items:center;margin:.2rem 0 .8rem;padding:.7rem .9rem;border-radius:1rem;background:var(--t-flyer);font-weight:700;font-size:.92rem}
@@ -217,7 +224,7 @@ var CATS = [
 var DEFAULT_FAVS = ['雞蛋', '牛奶', '豆腐', '青菜', '衛生紙', '洗衣精'];
 var FS = [18, 21, 24];
 var KEY = 'mama.v1';
-var DEF = { name: '媽媽', fs: 1, budget: 0, items: [], spends: [], favs: DEFAULT_FAVS.slice(), lastStore: '全聯', lastCat: '菜', hideInstall: false };
+var DEF = { name: '媽媽', fs: 1, budget: 0, items: [], spends: [], favs: DEFAULT_FAVS.slice(), icons: true, iconMap: {}, lastStore: '全聯', lastCat: '菜', hideInstall: false };
 
 var storageOK = true;
 function loadState() {
@@ -225,7 +232,9 @@ function loadState() {
     var s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s === 'object') {
       var o = {}, k;
-      for (k in DEF) o[k] = (s[k] !== undefined && s[k] !== null) ? s[k] : DEF[k];
+      for (k in DEF) o[k] = (s[k] !== undefined && s[k] !== null) ? s[k] : JSON.parse(JSON.stringify(DEF[k]));
+      if (typeof o.iconMap !== 'object' || o.iconMap instanceof Array) o.iconMap = {};
+      o.icons = o.icons !== false;
       if (!(o.favs instanceof Array)) o.favs = DEFAULT_FAVS.slice();
       return o;
     }
@@ -386,6 +395,82 @@ function dmLeftText(exp) {
   if (n <= 3) return { t: '還有 ' + n + ' 天', c: 'soon' };
   return { t: '還有 ' + n + ' 天', c: '' };
 }
+
+
+/* ================= 食物圖示對照表（用手機內建的表情符號） ================= */
+var ICON_FALLBACK = '🛒';
+var ICON_TABLE = [
+  ['🥩', '豬肉 豬肉片 豬絞肉 絞肉 五花 梅花 里肌 豬排 肉片 肉絲 肉末 牛肉 牛排 牛腩 牛小排 牛絞肉 火鍋肉 肉'],
+  ['🍖', '排骨 豬腳 蹄膀 羊肉 羊排 肋排 大骨 豬骨 骨頭'],
+  ['🥓', '培根'], ['🌭', '火腿 香腸 熱狗 臘腸 德國香腸'],
+  ['🍗', '雞肉 雞胸 雞腿 雞翅 雞排 雞丁 雞絞肉 雞爪 雞'],
+  ['🦆', '鴨肉 鴨 鵝肉'],
+  ['🐟', '魚 鮭魚 鯖魚 鱸魚 虱目魚 吳郭魚 鯛魚 鯽魚 魚片 魚排 秋刀魚 鱈魚 旗魚 土魠 白帶魚 魚肚 吻仔魚 魩仔魚 鮪魚 柴魚'],
+  ['🍥', '魚丸 貢丸 肉丸 魚板 甜不辣 蝦丸'],
+  ['🦐', '蝦 蝦仁 草蝦 白蝦 明蝦 蝦米 櫻花蝦'], ['🦀', '螃蟹 蟹 螃蟹腳 蟹肉'],
+  ['🦑', '花枝 魷魚 小卷 透抽 章魚 墨魚'], ['🐚', '蛤蜊 蚵 牡蠣 干貝 扇貝 文蛤 海瓜子 貝 淡菜'],
+  ['🌿', '海帶 紫菜 海苔 昆布 髮菜 九層塔 香菜 芹菜 韭菜 蔥 青蔥 薑 嫩薑 老薑 香草 薄荷'],
+  ['🥚', '蛋 雞蛋 鴨蛋 鹹蛋 皮蛋 鵪鶉蛋 茶葉蛋 土雞蛋 洗選蛋'],
+  ['🥛', '牛奶 鮮奶 奶 豆漿 優酪乳 優格 養樂多 羊奶 燕麥奶 乳酸飲料'], ['🍼', '奶粉 嬰兒奶粉 副食品'],
+  ['🧀', '起司 乳酪 起士 起司片 披薩起司'], ['🧈', '奶油 牛油 乳瑪琳'],
+  ['🥬', '青菜 菜 小白菜 空心菜 地瓜葉 菠菜 高麗菜 大白菜 白菜 生菜 萵苣 芥蘭 青江菜 A菜 龍鬚菜 茼蒿 莧菜 油菜 蕃薯葉 紅鳳菜 山茼蒿 芥菜 雪裡紅 泡菜 沙拉'],
+  ['🥦', '花椰菜 青花菜 綠花椰'], ['🍅', '番茄 小番茄 蕃茄 牛番茄 番茄醬'],
+  ['🍆', '茄子'], ['🥕', '紅蘿蔔 胡蘿蔔 白蘿蔔 蘿蔔 菜頭 玉米筍'],
+  ['🧅', '洋蔥 紫洋蔥 紅蔥頭 蔥頭'], ['🧄', '蒜 蒜頭 大蒜 蒜苗 蒜末'],
+  ['🥔', '馬鈴薯 洋芋 薯條 薯塊'], ['🍠', '地瓜 蕃薯 芋頭 山藥 栗子地瓜'],
+  ['🌽', '玉米 甜玉米 玉米粒 玉米濃湯'], ['🥒', '小黃瓜 黃瓜 絲瓜 苦瓜 冬瓜 瓜 大黃瓜 佛手瓜 醃黃瓜'],
+  ['🎃', '南瓜'], ['🌶️', '辣椒 青椒 甜椒 彩椒 糯米椒 辣油 辣醬 辣椒醬'],
+  ['🍄', '香菇 菇 金針菇 洋菇 杏鮑菇 鴻喜菇 秀珍菇 木耳 蘑菇 菇類'],
+  ['🌱', '豆芽 豆芽菜 綠豆芽 苜蓿芽 毛豆 四季豆 豌豆 豌豆苗 竹筍 綠竹筍 麻竹筍 筍 敏豆 豆苗'],
+  ['🍎', '蘋果 水果 蓮霧 紅龍果 火龍果 柿子 水果盒 水果籃'], ['🍏', '芭樂 青蘋果'],
+  ['🍌', '香蕉'], ['🍊', '橘子 柳丁 橙 柑 柑橘 椪柑 茂谷柑 柚子 文旦 葡萄柚 橘 蜜柑'],
+  ['🍋', '檸檬 萊姆 金桔'], ['🍇', '葡萄 藍莓 巨峰 提子 桑葚 蔓越莓'], ['🍉', '西瓜'],
+  ['🥭', '芒果 愛文'], ['🍍', '鳳梨 旺來'], ['🍓', '草莓 果醬 草莓醬'],
+  ['🍑', '水蜜桃 桃子 桃 李子 梅子 杏桃 水蜜桃'], ['🍐', '水梨 梨 梨子 西洋梨'],
+  ['🍒', '櫻桃 車厘子'], ['🥝', '奇異果 金奇異果'], ['🍈', '木瓜 哈密瓜 香瓜 釋迦 甜瓜 蜜瓜'],
+  ['🥥', '椰子 椰奶 椰漿 椰子水'],
+  ['🍚', '米 白米 糙米 胚芽米 飯 白飯 米飯 糯米 壽司米 長糯米 蓬萊米 在來米 稀飯 粥'],
+  ['🍜', '麵 麵條 義大利麵 拉麵 麵線 泡麵 烏龍麵 乾麵 陽春麵 米粉 冬粉 粉絲 河粉 炒麵 蕎麥麵 關廟麵 意麵 刀削麵 冷麵 米苔目'],
+  ['🍞', '麵包 吐司 土司 饅頭 山東饅頭 貝果 法國麵包 餐包 菠蘿麵包 全麥麵包 奶酥 花捲'],
+  ['🥖', '油條 長棍 法棍'], ['🥞', '蛋餅 鬆餅 煎餅 烙餅 蔥油餅 餅皮'], ['🥟', '水餃 餃子 煎餃 鍋貼 包子 小籠包 餛飩 抄手 燒賣 湯圓 元宵 春捲皮 餃子皮 肉包 菜包'],
+  ['🍪', '餅乾 蘇打餅 曲奇 洋芋片 零食 點心 小點心'], ['🍰', '蛋糕 鳳梨酥 糕點 麻糬 太陽餅 綠豆糕 月餅 蛋捲 牛軋糖 泡芙 紅豆糕 糕餅 傳統糕餅 糕'],
+  ['🥣', '麥片 燕麥 玉米片 穀片 燕麥片 即食麥片'],
+  ['🍢', '豆腐 豆乾 豆皮 油豆腐 凍豆腐 百頁豆腐 嫩豆腐 板豆腐 傳統豆腐 豆花 豆包 素雞 臭豆腐 滷味'],
+  ['🥜', '花生 堅果 杏仁 核桃 腰果 花生醬 花生糖 瓜子 開心果 松子 栗子 芝麻 黑芝麻'], ['🌰', '紅豆 綠豆 黑豆 黃豆 薏仁 紅豆湯 豆類 雜糧 蓮子 紅棗'],
+  ['🍶', '醬油 米酒 醋 烏醋 白醋 黑醋 料酒 蠔油 豆瓣醬 醬 甜麵醬 味醂 紹興酒 黑醋栗 豆腐乳 醬瓜 蔭瓜'],
+  ['🧂', '鹽 糖 砂糖 冰糖 紅糖 黑糖 胡椒 胡椒粉 味精 雞粉 調味料 香料 八角 五香粉 太白粉 麵粉 地瓜粉 糖粉 小蘇打 泡打粉 酵母'],
+  ['🍳', '油 沙拉油 橄欖油 麻油 香油 苦茶油 葵花油 玉米油 豬油 食用油 炸油 椰子油'], ['🥫', '罐頭 味噌 番茄罐頭 鮪魚罐頭 玉米罐頭 午餐肉 醬菜 肉燥罐 肉醬 沙茶醬'],
+  ['🍯', '蜂蜜 蜜 楓糖 糖漿 麥芽糖'], ['🍛', '咖哩 咖哩塊 咖哩粉 滷肉飯 燴飯'],
+  ['💧', '水 礦泉水 開水 飲用水 純水 氣泡水 蒸餾水 瓶裝水 桶裝水 眼藥水'],
+  ['🍵', '茶 茶包 綠茶 紅茶 烏龍茶 茶葉 麥茶 青草茶 花茶 普洱 菊花茶 決明子 茉莉花茶 高山茶 冬瓜茶'], ['☕', '咖啡 咖啡豆 咖啡粉 濾掛咖啡 即溶咖啡 三合一咖啡 拿鐵'],
+  ['🥤', '果汁 汽水 可樂 飲料 氣泡飲 奶茶 運動飲料 養生飲 柳橙汁 蘋果汁 蔬果汁 烏龍 豆奶 青草 檸檬汁 沙士'],
+  ['🍺', '啤酒 台啤'], ['🍷', '酒 紅酒 白酒 威士忌 高粱 梅酒 烈酒 清酒'],
+  ['🍫', '巧克力 可可 可可粉 巧克力醬'], ['🍬', '糖果 軟糖 口香糖 喉糖 棒棒糖 薄荷糖 QQ糖'], ['🍦', '冰淇淋 冰 冰棒 雪糕 冰品 剉冰 霜淇淋 雪糕 冰淇淋桶'], ['🍮', '布丁 果凍 奶酪 仙草 愛玉 豆花'],
+  ['🍱', '便當 餐盒 外帶 午餐 晚餐 自助餐'], ['🥪', '早餐 三明治 漢堡 漢堡肉 蛋堡'],
+  ['🧻', '衛生紙 面紙 紙巾 廚房紙巾 紙 捲筒衛生紙 擦手紙 餐巾紙 濕紙巾 抽取式衛生紙'],
+  ['🧴', '洗衣精 洗衣粉 柔軟精 洗碗精 洗潔精 沐浴乳 洗髮精 潤髮乳 洗面乳 乳液 護手霜 洗手乳 洗手液 漂白水 清潔劑 洗衣球 衣物柔軟精 護髮 面霜 防曬 防曬乳 化妝水 卸妝 潔顏 牙膏漱口水'],
+  ['🦷', '牙膏 牙刷 牙線 漱口水 牙籤 假牙'], ['🧼', '肥皂 香皂 皂 洗手皂 手工皂 潔膚'], ['🗑️', '垃圾袋 垃圾 垃圾桶 垃圾袋子'],
+  ['🧹', '掃把 拖把 畚箕 掃帚 吸塵 除塵'], ['🧽', '海綿 抹布 菜瓜布 洗碗海綿 洗碗布 刷子 鋼刷'],
+  ['🔋', '電池 充電器 充電線 乾電池 3號電池 4號電池'], ['💡', '燈泡 燈管 日光燈 LED燈 小夜燈'],
+  ['😷', '口罩 醫療口罩 N95'], ['👶', '尿布 紙尿褲 嬰兒 濕巾 嬰兒濕巾 奶瓶 奶嘴'],
+  ['📦', '保鮮膜 鋁箔紙 保鮮盒 夾鍊袋 烘焙紙 塑膠袋 紙盒 紙箱 膠帶 保鮮袋 包裝'], ['🍽️', '碗 盤子 餐具 湯碗 飯碗 杯子 碗盤 鍋子 平底鍋'], ['🥢', '筷子 免洗筷 湯匙 叉子 刀叉 牙籤'],
+  ['🐱', '貓砂 貓罐 貓飼料 貓食 貓糧 貓草 貓罐頭'], ['🐶', '狗飼料 狗食 狗罐頭 狗零食 寵物 尿布墊'],
+  ['💊', '藥 感冒藥 止痛藥 維他命 保健 保健食品 魚油 鈣片 益生菌 藥膏 OK繃 貼布 痠痛貼布 腸胃藥 退燒藥 葉黃素 綜合維他命 酸痛藥 酒精棉 優碘 酒精 乾洗手'],
+  ['🩹', '繃帶 紗布 痠痛 痠痛貼布'], ['💐', '花 鮮花 花束 盆栽 花盆 拜拜花'], ['📰', '報紙 雜誌 報 書報'],
+  ['🕯️', '蠟燭 香 線香 金紙 紙錢 拜拜 供品 香燭 水果拜拜'], ['👕', '衣服 襪子 內衣 內褲 衣架 外套 褲子 鞋子 帽子 圍巾 手套 毛巾 浴巾'], ['🧵', '針線 縫紉 線']
+];
+var ICON_PICK = ['🥩','🍗','🐟','🦐','🥚','🥛','🧀','🥬','🥦','🥕','🍅','🧅','🧄','🥔','🍠','🌽','🥒','🍄','🍎','🍌','🍊','🍋','🍇','🍉','🍍','🍓','🍑','🍐','🍚','🍜','🍞','🥟','🍪','🍰','🍢','🍶','🧂','🍳','🍯','🍵','☕','🥤','🍺','🍷','🧻','🧴','🧼','🧽','🧹','🗑️','🔋','💡','💊','😷','👶','🐱','🐶','🍱','🥪','🍫','🍬','🍦','💐','🛒'];
+var ICON_FLAT = null;
+function iconLookup(text) {
+  if (!ICON_FLAT) {
+    ICON_FLAT = [];
+    ICON_TABLE.forEach(function (r) { r[1].split(' ').forEach(function (k) { if (k) ICON_FLAT.push([k, r[0]]); }); });
+    ICON_FLAT.sort(function (a, b) { return b[0].length - a[0].length; });   // 長的詞先比對，「豬肉片」會比「肉」優先
+  }
+  for (var i = 0; i < ICON_FLAT.length; i++) if (text.indexOf(ICON_FLAT[i][0]) >= 0) return ICON_FLAT[i][1];
+  return null;
+}
+function iconFor(text) { return S.iconMap[text] || iconLookup(text) || ICON_FALLBACK; }
 
 /* ================= 頁面外框 ================= */
 var view = $('#view');
@@ -552,10 +637,27 @@ PAGES.list = function () {
     var have = {}; S.items.forEach(function (i) { if (!i.d) have[i.t + '|' + addStore] = 1; });
     var shown = S.favs.filter(function (n) { return !have[n + '|' + addStore]; });
     shown.forEach(function (n) {
-      quickBox.appendChild(el('button', { class: 'chip', text: '＋ ' + n, onclick: function () { addItem(n); } }));
+      quickBox.appendChild(el('button', { class: 'chip', text: '＋ ' + (S.icons ? iconFor(n) + ' ' : '') + n, onclick: function () { addItem(n); } }));
     });
     if (!S.favs.length) quickBox.appendChild(el('span', { class: 'muted', text: '按右上「編輯」，把常買的東西放進來。' }));
     else if (!shown.length) quickBox.appendChild(el('span', { class: 'muted', text: '常買的都在清單上了。' }));
+  }
+  function pickIcon(name) {
+    var cur = iconFor(name), auto = iconLookup(name) || ICON_FALLBACK, box = el('div', { class: 'picks' });
+    ICON_PICK.forEach(function (e) {
+      box.appendChild(el('button', { class: cur === e ? 'on' : '', 'aria-label': '用 ' + e, onclick: function () {
+        if (e === auto) delete S.iconMap[name]; else S.iconMap[name] = e;
+        save(); closeLayer(); paintList(); paintQuick(); toast('「' + name + '」的圖示換好了');
+      } }, e));
+    });
+    sheet([
+      el('h3', { text: '「' + name + '」要用哪個圖示？' }),
+      el('p', { class: 'muted', style: 'margin:0', text: '選好以後，以後寫「' + name + '」都會用它。' }),
+      box,
+      el('div', { class: 'btns' },
+        el('button', { class: 'btn ghost', text: '用自動的', onclick: function () { delete S.iconMap[name]; save(); closeLayer(); paintList(); paintQuick(); } }),
+        el('button', { class: 'btn soft', text: '關閉', onclick: closeLayer }))
+    ]);
   }
   function editFavs() {
     var box = el('div'), inp = el('input', { type: 'text', id: 'favIn', placeholder: '例如：豆漿', autocomplete: 'off', enterkeyhint: 'done' });
@@ -564,7 +666,7 @@ PAGES.list = function () {
       if (!S.favs.length) box.appendChild(el('div', { class: 'empty', text: '還沒有常買的東西。在下面加一個。' }));
       S.favs.forEach(function (f) {
         box.appendChild(el('div', { class: 'row' },
-          el('span', { class: 'rt', text: f, style: 'cursor:default' }),
+          el('span', { class: 'rt', text: (S.icons ? iconFor(f) + '  ' : '') + f, style: 'cursor:default' }),
           el('button', { class: 'del', 'aria-label': '不再常買' + f, onclick: function () { S.favs.splice(S.favs.indexOf(f), 1); save(); paintBox(); paintQuick(); } }, '✕')));
       });
     }
@@ -603,6 +705,7 @@ PAGES.list = function () {
         var row = el('div', { class: 'row' + (it.d ? ' done' : '') + (freshId === it.id ? ' fresh' : '') },
           el('button', { class: 'chk', role: 'checkbox', 'aria-checked': it.d ? 'true' : 'false', 'aria-label': it.t + '，買好了', onclick: function () { toggle(it); } },
             svg('<path d="M4 12.5l5 5 11-11" />', '0 0 24 24')),
+          S.icons ? el('button', { class: 'ic', 'aria-label': it.t + '的圖示，點一下可以換', onclick: function () { pickIcon(it.t); } }, iconFor(it.t)) : null,
           el('span', { class: 'rt', text: it.t, onclick: function () { toggle(it); } }),
           el('button', { class: 'star' + (isFav(it.t) ? ' on' : ''), 'aria-label': (isFav(it.t) ? '不再常買' : '設成常買') + it.t, onclick: function () { toggleFav(it.t); } }, isFav(it.t) ? '★' : '☆'),
           el('button', { class: 'del', 'aria-label': '刪掉' + it.t, onclick: function () { remove(it); } }, '✕'));
@@ -931,7 +1034,9 @@ PAGES.setup = function () {
       var o; try { o = JSON.parse(r.result); } catch (x) { o = null; }
       if (!o || !o.state || typeof o.state !== 'object') { toast('這不是備份檔'); return; }
       confirmDialog('用這個備份取代現在的資料嗎？', '取代', function () {
-        var k, n = {}; for (k in DEF) n[k] = (o.state[k] !== undefined && o.state[k] !== null) ? o.state[k] : DEF[k];
+        var k, n = {}; for (k in DEF) n[k] = (o.state[k] !== undefined && o.state[k] !== null) ? o.state[k] : JSON.parse(JSON.stringify(DEF[k]));
+        if (typeof n.iconMap !== 'object' || n.iconMap instanceof Array) n.iconMap = {};
+        if (!(n.favs instanceof Array)) n.favs = DEFAULT_FAVS.slice();
         S = n; save(); applyFont();
         dmClear().catch(function () {}).then(function () { return Promise.all((o.dm || []).map(dmPut)); }).catch(function () {}).then(function () { toast('還原好了'); go(); });
       });
@@ -941,9 +1046,18 @@ PAGES.setup = function () {
   view.appendChild(head());
   view.appendChild(titleRow('設定'));
   paintSeg();
+  var icSeg = el('div', { class: 'seg', style: 'grid-template-columns:repeat(2,minmax(0,1fr))' });
+  function paintIc() {
+    icSeg.textContent = '';
+    [['顯示', true], ['不顯示', false]].forEach(function (o) {
+      icSeg.appendChild(el('button', { class: 'chip' + (S.icons === o[1] ? ' on' : ''), text: o[0], onclick: function () { S.icons = o[1]; save(); paintIc(); } }));
+    });
+  }
+  paintIc();
   view.appendChild(el('div', { class: 'set' },
     el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sName', text: '要叫她什麼？' }), nameIn),
     el('div', { class: 'card' }, el('span', { class: 'lab', text: '字的大小' }), seg),
+    el('div', { class: 'card' }, el('span', { class: 'lab', text: '買東西旁邊的小圖示' }), icSeg),
     el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sBud', text: '每個月菜錢預算（元）' }), budIn),
     deferredInstall ? el('button', { class: 'btn block', text: '放到手機桌面', onclick: function () { deferredInstall.prompt(); } }) : null,
     el('div', { class: 'card' },
@@ -965,7 +1079,7 @@ PAGES.setup = function () {
 applyFont();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 go();
-window.__mama = { S: function () { return S; }, go: go };
+window.__mama = { S: function () { return S; }, go: go, icon: iconFor, lookup: iconLookup };
 })();
 </script>
 
