@@ -303,28 +303,6 @@ function confirmDialog(msg, okText, onOk) {
       el('button', { class: 'btn danger', text: okText, onclick: function () { closeLayer(); onOk(); } }))
   ]);
 }
-function textDialog(title, text) {
-  var ta = el('textarea', { readonly: true });
-  ta.value = text;
-  sheet([
-    el('h3', { text: title }),
-    el('p', { class: 'muted', text: '按「複製」，再到 LINE 貼上就可以了。' }),
-    ta,
-    el('div', { class: 'btns' },
-      el('button', { class: 'btn ghost', text: '關閉', onclick: closeLayer }),
-      el('button', { class: 'btn', text: '複製', onclick: function () {
-        function fallback() { ta.select(); ta.setSelectionRange(0, 99999); toast('已選取，請按住文字選「複製」'); }
-        try {
-          navigator.clipboard.writeText(text).then(function () { toast('已複製'); closeLayer(); }, fallback);
-        } catch (e) { fallback(); }
-      } }))
-  ]);
-}
-function shareText(text) {
-  if (navigator.share) {
-    navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') textDialog('傳給家人', text); });
-  } else textDialog('傳給家人', text);
-}
 function celebrate() {
   var box = el('div', { class: 'confetti' }), cols = ['#f2b705', '#e8603c', '#2fa37a', '#4a90d9', '#d9528f'], i, s;
   for (i = 0; i < 28; i++) {
@@ -557,15 +535,6 @@ PAGES.home = function () {
 
 /* ================= 買東西清單 ================= */
 var listFilter = '全部', addStore = null, freshId = null;
-function listText() {
-  var lines = ['【' + S.name + '的購物清單】'];
-  STORES.forEach(function (st) {
-    var its = S.items.filter(function (i) { return !i.d && i.s === st; });
-    if (its.length) { lines.push(st + '：'); its.forEach(function (i) { lines.push('□ ' + i.t); }); }
-  });
-  if (lines.length === 1) lines.push('（目前沒有要買的）');
-  return lines.join('\n');
-}
 function listen(btn, onText) {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast('這支手機不能用語音'); return; }
@@ -714,13 +683,12 @@ PAGES.list = function () {
     });
     freshId = null;
     var anyDone = vis.some(function (i) { return i.d; });
-    listBox.appendChild(el('div', { class: 'foot' },
-      el('button', { class: 'btn', text: '傳給家人', onclick: function () { shareText(listText()); } }),
-      anyDone ? el('button', { class: 'btn ghost', text: '清掉買好的', onclick: function () {
+    if (anyDone) listBox.appendChild(el('div', { class: 'foot' },
+      el('button', { class: 'btn', text: '清掉買好的', onclick: function () {
         var removed = S.items.filter(function (i) { return i.d && (listFilter === '全部' || i.s === listFilter); });
         S.items = S.items.filter(function (i) { return removed.indexOf(i) < 0; }); save(); paintList();
         toast('清掉 ' + removed.length + ' 樣', function () { S.items = S.items.concat(removed); save(); paintList(); });
-      } }) : null));
+      } })));
   }
   function paintHint() {
     dmAll().then(function (all) {
