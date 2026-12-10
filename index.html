@@ -84,13 +84,6 @@ input:focus{outline:none;border-color:var(--accent)}
 .homehead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .homehead .hello{flex:1;min-width:0}
 .gearbtn{min-height:2.6rem;padding:0 .9rem;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-size:.85rem;font-weight:700}
-.wx{display:flex;align-items:center;gap:.8rem;margin-bottom:14px;padding:.8rem 1rem;animation:slidein .35s ease-out}
-.wx .we{flex:none;font-size:2.3rem;line-height:1}
-.wx .wt{min-width:0}
-.wx .w1{font-weight:700;font-size:1.1rem;line-height:1.3;word-break:keep-all}
-.wx .w1 span{display:inline-block}
-.wx .w2{word-break:keep-all;overflow-wrap:anywhere;margin-top:.1rem;color:var(--dim);font-size:.95rem;line-height:1.3}
-.wx .w2.rain{color:var(--accent);font-weight:700}
 .install{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:.8rem 1rem}
 .install p{margin:0;flex:1;font-size:.9rem}
 
@@ -231,7 +224,7 @@ var CATS = [
 var DEFAULT_FAVS = ['雞蛋', '牛奶', '豆腐', '青菜', '衛生紙', '洗衣精'];
 var FS = [18, 21, 24];
 var KEY = 'mama.v1';
-var DEF = { name: '媽媽', fs: 1, budget: 0, items: [], spends: [], favs: DEFAULT_FAVS.slice(), icons: true, iconMap: {}, weather: true, lastStore: '全聯', lastCat: '菜', hideInstall: false };
+var DEF = { name: '媽媽', fs: 1, budget: 0, items: [], spends: [], favs: DEFAULT_FAVS.slice(), icons: true, iconMap: {}, lastStore: '全聯', lastCat: '菜', hideInstall: false };
 
 var storageOK = true;
 function loadState() {
@@ -242,7 +235,6 @@ function loadState() {
       for (k in DEF) o[k] = (s[k] !== undefined && s[k] !== null) ? s[k] : JSON.parse(JSON.stringify(DEF[k]));
       if (typeof o.iconMap !== 'object' || o.iconMap instanceof Array) o.iconMap = {};
       o.icons = o.icons !== false;
-      o.weather = o.weather !== false;
       if (!(o.favs instanceof Array)) o.favs = DEFAULT_FAVS.slice();
       return o;
     }
@@ -504,68 +496,6 @@ function tile(href, cls, icon, label) {
   a._sub = sub;
   return a;
 }
-/* ================= 天氣（固定竹南鎮，不要定位） ================= */
-var WX = { place: '竹南', lat: 24.686, lon: 120.879, key: 'mama.wx', fresh: 30 * 60e3, keep: 12 * 3600e3 };
-var WX_CODE = { 0: ['☀️', '晴'], 1: ['🌤️', '晴時多雲'], 2: ['⛅', '多雲'], 3: ['☁️', '陰'], 45: ['🌫️', '有霧'], 48: ['🌫️', '有霧'],
-  51: ['🌦️', '有毛毛雨'], 53: ['🌦️', '有毛毛雨'], 55: ['🌦️', '有毛毛雨'], 56: ['🌧️', '有冷雨'], 57: ['🌧️', '有冷雨'],
-  61: ['🌧️', '下雨'], 63: ['🌧️', '下雨'], 65: ['🌧️', '下大雨'], 66: ['🌧️', '下雨'], 67: ['🌧️', '下雨'],
-  71: ['❄️', '下雪'], 73: ['❄️', '下雪'], 75: ['❄️', '下雪'], 77: ['❄️', '下雪'],
-  80: ['🌦️', '陣雨'], 81: ['🌧️', '陣雨'], 82: ['🌧️', '大雨'], 85: ['❄️', '下雪'], 86: ['❄️', '下雪'],
-  95: ['⛈️', '雷雨'], 96: ['⛈️', '雷雨'], 99: ['⛈️', '雷雨'] };
-function pad2(n) { return (n < 10 ? '0' : '') + n; }
-function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-function wxSummary(data, now) {
-  // 晚上八點以後看「明天」，其他時間看「今天」。只留：天氣、氣溫、什麼時候下雨。
-  try {
-    var tomorrow = now.getHours() >= 20, day = new Date(now.getTime() + (tomorrow ? 864e5 : 0)), ds = ymd(day);
-    var dd = data.daily, i = dd.time.indexOf(ds);
-    if (i < 0) return null;
-    var code = (dd.weather_code || dd.weathercode)[i], tmax = dd.temperature_2m_max[i], tmin = dd.temperature_2m_min[i];
-    if (code == null || tmax == null || tmin == null) return null;
-    var info = WX_CODE[code] || ['🌡️', ''];
-    var hh = data.hourly, probs = hh.precipitation_probability, from = tomorrow ? 6 : Math.max(now.getHours(), 6), rainAt = -1, h, k;
-    for (h = from; h <= 22; h++) {
-      k = hh.time.indexOf(ds + 'T' + pad2(h) + ':00');
-      if (k >= 0 && probs[k] != null && probs[k] >= 50) { rainAt = h; break; }
-    }
-    var rain = '';
-    if (rainAt >= 0) {
-      var per = rainAt < 12 ? '早上' : rainAt < 18 ? '下午' : '晚上', hr12 = rainAt > 12 ? rainAt - 12 : rainAt;
-      rain = (!tomorrow && rainAt === from && rainAt === now.getHours()) ? '現在可能在下雨，出門記得帶傘' : per + hr12 + '點左右會下雨，記得帶傘';
-    }
-    return { emoji: info[0], text: (tomorrow ? '明天' : '今天') + info[1], temp: Math.round(tmin) + '–' + Math.round(tmax) + '度', rain: rain };
-  } catch (e) { return null; }
-}
-function wxFetch() {
-  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + WX.lat + '&longitude=' + WX.lon +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min&hourly=precipitation_probability&timezone=Asia%2FTaipei&forecast_days=2';
-  var ctl = window.AbortController ? new AbortController() : null, to = ctl && setTimeout(function () { ctl.abort(); }, 8000);
-  return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { if (to) clearTimeout(to); if (!r.ok) throw new Error('wx'); return r.json(); });
-}
-function wxCached() {
-  try { var c = JSON.parse(localStorage.getItem(WX.key)); if (c && c.d && c.t && Date.now() - c.t < WX.keep) return c; } catch (e) {}
-  return null;
-}
-function paintWx(box) {
-  if (!S.weather) return;
-  function show(d) {
-    var w = wxSummary(d, new Date());
-    if (!w) return false;
-    box.textContent = '';
-    box.className = 'card wx';
-    box.appendChild(el('div', { class: 'we', text: w.emoji }));
-    box.appendChild(el('div', { class: 'wt' },
-      el('div', { class: 'w1' }, el('span', { text: WX.place + ' ' + w.text + ' ' }), el('span', { text: w.temp })),
-      w.rain ? el('div', { class: 'w2 rain', text: w.rain }) : null));
-    return true;
-  }
-  var c = wxCached(), shown = c ? show(c.d) : false;
-  if (c && Date.now() - c.t < WX.fresh && shown) return;
-  wxFetch().then(function (d) {
-    try { localStorage.setItem(WX.key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
-    if (box.isConnected) show(d);
-  }).catch(function () {});   // 沒網路或失敗：安靜地不顯示，不要嚇到媽媽
-}
 PAGES.home = function () {
   var now = new Date(), lun = lunarText(now);
   var dparts = [(now.getMonth() + 1) + '月' + now.getDate() + '日', '星期' + '日一二三四五六'.charAt(now.getDay())];
@@ -586,7 +516,6 @@ PAGES.home = function () {
       el('button', { class: 'rm', text: '不用', onclick: function () { S.hideInstall = true; save(); go(); } })));
   }
 
-  if (S.weather) { var wxBox = el('div', { class: 'wxbox' }); view.appendChild(wxBox); paintWx(wxBox); }
   var tList = tile('#list', 't-list wide', 'list', '買東西');
   var tMoney = tile('#money', 't-money', 'money', '記帳');
   var tFlyer = tile('#flyers', 't-flyer', 'flyer', 'DM 傳單');
@@ -1093,19 +1022,10 @@ PAGES.setup = function () {
     });
   }
   paintIc();
-  var wxSeg = el('div', { class: 'seg', style: 'grid-template-columns:repeat(2,minmax(0,1fr))' });
-  function paintWxSeg() {
-    wxSeg.textContent = '';
-    [['顯示', true], ['不顯示', false]].forEach(function (o) {
-      wxSeg.appendChild(el('button', { class: 'chip' + (S.weather === o[1] ? ' on' : ''), text: o[0], onclick: function () { S.weather = o[1]; save(); paintWxSeg(); } }));
-    });
-  }
-  paintWxSeg();
   view.appendChild(el('div', { class: 'set' },
     el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sName', text: '要叫她什麼？' }), nameIn),
     el('div', { class: 'card' }, el('span', { class: 'lab', text: '字的大小' }), seg),
     el('div', { class: 'card' }, el('span', { class: 'lab', text: '買東西旁邊的小圖示' }), icSeg),
-    el('div', { class: 'card' }, el('span', { class: 'lab', text: '首頁的天氣（竹南）' }), wxSeg),
     el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sBud', text: '每個月菜錢預算（元）' }), budIn),
     deferredInstall ? el('button', { class: 'btn block', text: '放到手機桌面', onclick: function () { deferredInstall.prompt(); } }) : null,
     el('div', { class: 'card' },
@@ -1128,7 +1048,8 @@ applyFont();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 go();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-window.__mama = { wx: wxSummary, S: function () { return S; }, go: go, icon: iconFor, lookup: iconLookup };
+try { localStorage.removeItem('mama.wx'); } catch (e) {}
+window.__mama = { S: function () { return S; }, go: go, icon: iconFor, lookup: iconLookup };
 })();
 </script>
 
