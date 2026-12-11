@@ -1,5 +1,5 @@
 // 離線快取：先拿手機裡存好的版本秒開，同時在背景檢查有沒有新版（下次開啟就會用新版）
-var V = 'mama-v7';
+var V = 'mama-v8';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
