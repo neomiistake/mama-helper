@@ -116,6 +116,9 @@ input:focus{outline:none;border-color:var(--accent)}
 .qhead .chip{min-height:2.3rem;font-size:.85rem}
 .ic{flex:none;width:2.3rem;height:2.3rem;border:0;border-radius:50%;background:var(--accent-soft);font-size:1.35rem;line-height:1;cursor:pointer;display:grid;place-items:center}
 .ic.auto{background:transparent;border:2px dashed var(--line)}
+.chan{background:#f5a623;color:#2b1a00;text-align:center;font-size:.8rem;font-weight:700;padding:.25rem .5rem;padding-top:calc(.25rem + env(safe-area-inset-top,0px))}
+.placef{display:grid;gap:.5rem;margin:.2rem 0 .4rem}
+.placef select{font:inherit;font-size:1.05rem;padding:.7rem .8rem;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:3rem;width:100%}
 .catrow{gap:.45rem}
 .catrow .catname{flex:1;min-width:0;font-weight:700}
 .picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:.5rem 0}
@@ -237,7 +240,15 @@ body:has(#layer .modal) #toast.show{transform:translate(-50%,0)}
 'use strict';
 
 /* ================= 基本資料 ================= */
-var STORES = ['全聯', '大潤發', '其他'];
+var DEFAULT_STORES = ['全聯', '大潤發', '其他'];
+var STORE_MAX = 8;
+function normStores(a) {
+  var out = [];
+  if (a instanceof Array) a.forEach(function (x) { if (typeof x === 'string') { x = x.trim().slice(0, 5); if (x && x !== '其他' && out.indexOf(x) < 0) out.push(x); } });
+  if (!out.length) out = ['全聯', '大潤發'];
+  out.push('其他');
+  return out;
+}
 var DEFAULT_CATS = [
   { k: '菜', n: '買菜' }, { k: '日', n: '日用品' }, { k: '吃', n: '吃飯' }, { k: '車', n: '交通' },
   { k: '醫', n: '醫療' }, { k: '禮', n: '人情' }, { k: '他', n: '其他' }
@@ -254,10 +265,36 @@ function normCats(a) {
   if (!seen['他'] && !out.some(function (c) { return c.k === '他'; })) out.push({ k: '他', n: '其他' });
   return out;
 }
+var PLACES = [
+  ['台北市', 25.033, 121.565], ['新北市', 25.012, 121.465], ['基隆市', 25.128, 121.740], ['桃園市', 24.993, 121.301],
+  ['新竹市', 24.804, 120.971], ['新竹縣', 24.839, 121.004],
+  ['苗栗縣', 24.560, 120.821, [['苗栗市', 24.560, 120.821], ['頭份市', 24.687, 120.909], ['竹南鎮', 24.686, 120.879], ['後龍鎮', 24.613, 120.788],
+    ['通霄鎮', 24.489, 120.678], ['苑裡鎮', 24.441, 120.649], ['造橋鄉', 24.639, 120.862], ['三灣鄉', 24.648, 120.952], ['南庄鄉', 24.596, 121.000],
+    ['獅潭鄉', 24.539, 120.937], ['大湖鄉', 24.422, 120.864], ['公館鄉', 24.503, 120.821], ['銅鑼鄉', 24.486, 120.786], ['三義鄉', 24.413, 120.769],
+    ['西湖鄉', 24.571, 120.741], ['卓蘭鎮', 24.309, 120.824], ['頭屋鄉', 24.576, 120.853], ['泰安鄉', 24.459, 121.093]]],
+  ['台中市', 24.147, 120.674], ['彰化縣', 24.075, 120.539], ['南投縣', 23.961, 120.972], ['雲林縣', 23.709, 120.543],
+  ['嘉義市', 23.480, 120.449], ['嘉義縣', 23.459, 120.333], ['台南市', 22.999, 120.227], ['高雄市', 22.627, 120.301], ['屏東縣', 22.668, 120.488],
+  ['宜蘭縣', 24.702, 121.738], ['花蓮縣', 23.977, 121.604], ['台東縣', 22.755, 121.144], ['澎湖縣', 23.571, 119.579], ['金門縣', 24.449, 118.377], ['連江縣', 26.160, 119.951]
+];
+var DEFAULT_PLACE = { c: '苗栗縣', n: '竹南鎮', lat: 24.686, lon: 120.879 };
+function normPlace(p) {
+  if (p && typeof p === 'object' && typeof p.lat === 'number' && typeof p.lon === 'number' && p.lat > 21 && p.lat < 27 && p.lon > 117 && p.lon < 123 && typeof p.n === 'string' && p.n)
+    return { c: String(p.c || ''), n: p.n.slice(0, 8), lat: p.lat, lon: p.lon };
+  return JSON.parse(JSON.stringify(DEFAULT_PLACE));
+}
+function placeShort(n) { return n.length > 2 ? n.replace(/[縣市鎮鄉區]$/, '') : n; }
 var DEFAULT_FAVS = ['雞蛋', '牛奶', '豆腐', '青菜', '衛生紙', '洗衣精'];
 var FS = [18, 21, 24];
-var KEY = 'mama.v1';
-var DEF = { name: '媽媽', fs: 1, budget: 0, items: [], spends: [], favs: DEFAULT_FAVS.slice(), icons: true, iconMap: {}, weather: true, cats: DEFAULT_CATS.slice(), lastStore: '全聯', lastCat: '菜', hideInstall: false };
+var BUILD = 'live', VERSION = '2026-12-17';           // 打包時換成 live（正式）或 beta（測試）
+var IS_LIVE = BUILD === 'live', SUF = BUILD === 'beta' ? '.beta' : '';
+var KEY = 'mama' + SUF + '.v1';
+var VERSION_TEXT = (VERSION.charAt(0) === '_' ? '' : VERSION) + (IS_LIVE ? '（正式版）' : BUILD === 'beta' ? '（測試版）' : '試用版');
+if (!IS_LIVE) {
+  var chan = document.createElement('div'); chan.className = 'chan';
+  chan.textContent = (BUILD === 'beta' ? '測試版' : '試用版') + '：這不是家人在用的那個';
+  document.body.insertBefore(chan, document.body.firstChild);
+}
+var DEF = { name: '媽媽', fs: 1, budget: 0, items: [], spends: [], favs: DEFAULT_FAVS.slice(), icons: true, iconMap: {}, weather: true, place: DEFAULT_PLACE, welcomed: false, cats: DEFAULT_CATS.slice(), stores: DEFAULT_STORES.slice(), lastStore: '全聯', lastCat: '菜', hideInstall: false, since: '', lastBackup: '', bkSnooze: '' };
 
 var storageOK = true;
 function loadState() {
@@ -271,6 +308,10 @@ function loadState() {
       o.weather = o.weather !== false;
       if (!(o.favs instanceof Array)) o.favs = DEFAULT_FAVS.slice();
       o.cats = normCats(o.cats);
+      o.stores = normStores(o.stores);
+      o.place = normPlace(o.place);
+      o.welcomed = s.welcomed === undefined ? true : s.welcomed !== false;   // 舊使用者不用再被問一次
+      if (!/^\d{4}-\d\d-\d\d$/.test(o.since)) o.since = ymd(new Date());      // 從哪天開始用（算第一次備份提醒）
       return o;
     }
   } catch (e) { storageOK = false; }
@@ -365,7 +406,7 @@ function db() {
   if (dbp) return dbp;
   dbp = new Promise(function (res, rej) {
     if (!window.indexedDB) { rej(new Error('no idb')); return; }
-    var r = indexedDB.open('mama-dm', 1);
+    var r = indexedDB.open('mama-dm' + (BUILD === 'beta' ? '-beta' : ''), 1);
     r.onupgradeneeded = function () { r.result.createObjectStore('dm', { keyPath: 'id' }); };
     r.onsuccess = function () { res(r.result); };
     r.onerror = function () { rej(r.error); };
@@ -555,7 +596,7 @@ function tile(href, cls, icon, label) {
   return a;
 }
 /* ================= 天氣：幾點到幾點是晴、幾點到幾點下雨（固定竹南鎮，不用定位） ================= */
-var WX = { place: '竹南', lat: 24.686, lon: 120.879, key: 'mama.wx', fresh: 30 * 60e3, keep: 12 * 3600e3, from: 6, to: 22 };
+var WX = { key: 'mama' + SUF + '.wx', fresh: 30 * 60e3, keep: 12 * 3600e3, from: 6, to: 22 };
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function hourWord(h) { return h === 12 ? '中午12點' : (h < 12 ? '上午' : h < 18 ? '下午' : '晚上') + (h > 12 ? h - 12 : h) + '點'; }
@@ -601,13 +642,13 @@ function wxRange(r, plan) {
   return aW + '到' + (end !== 12 && r.a !== 12 && per(r.a) === per(end) ? endW.replace(/^(上午|下午|晚上)/, '') : endW);
 }
 function wxFetch() {
-  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + WX.lat + '&longitude=' + WX.lon +
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + S.place.lat.toFixed(3) + '&longitude=' + S.place.lon.toFixed(3) +
     '&daily=temperature_2m_max,temperature_2m_min&hourly=weather_code,precipitation_probability&timezone=Asia%2FTaipei&forecast_days=2';
   var ctl = window.AbortController ? new AbortController() : null, to = ctl && setTimeout(function () { ctl.abort(); }, 8000);
   return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { if (to) clearTimeout(to); if (!r.ok) throw new Error('wx'); return r.json(); });
 }
 function wxCached() {
-  try { var c = JSON.parse(localStorage.getItem(WX.key)); if (c && c.d && c.t && Date.now() - c.t < WX.keep) return c; } catch (e) {}
+  try { var c = JSON.parse(localStorage.getItem(WX.key)); if (c && c.d && c.t && c.lat === S.place.lat && c.lon === S.place.lon && Date.now() - c.t < WX.keep) return c; } catch (e) {}
   return null;
 }
 function paintWx(box) {
@@ -618,7 +659,7 @@ function paintWx(box) {
     box.textContent = ''; box.className = 'card wx';
     var bar = el('div', { class: 'wbar', role: 'img', 'aria-label': '一天的天氣' });
     pl.cls.forEach(function (c, i) { bar.appendChild(el('i', { class: c + (WX.from + i < pl.nowH ? ' past' : '') })); });
-    box.appendChild(el('div', { class: 'wh' }, el('b', { text: WX.place + (pl.tomorrow ? ' 明天' : ' 今天') }), el('span', { text: pl.tmin + '–' + pl.tmax + '度' })));
+    box.appendChild(el('div', { class: 'wh' }, el('b', { text: placeShort(S.place.n) + (pl.tomorrow ? ' 明天' : ' 今天') }), el('span', { text: pl.tmin + '–' + pl.tmax + '度' })));
     box.appendChild(bar);
     box.appendChild(el('div', { class: 'wtick' }, el('span', { text: '早上6點' }), el('span', { text: '中午' }), el('span', { text: '下午6點' }), el('span', { text: '晚上10點' })));
     if (!pl.rows.length) box.appendChild(el('div', { class: 'wnote', text: '今天剩下的時間沒有資料了' }));
@@ -636,11 +677,12 @@ function paintWx(box) {
   var c = wxCached(), shown = c ? show(c.d) : false;
   if (c && shown && Date.now() - c.t < WX.fresh) return;
   wxFetch().then(function (d) {
-    try { localStorage.setItem(WX.key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+    try { localStorage.setItem(WX.key, JSON.stringify({ t: Date.now(), lat: S.place.lat, lon: S.place.lon, d: d })); } catch (e) {}
     if (box.isConnected && !show(d) && !shown) fail();
   }).catch(function () { if (box.isConnected && !shown) fail(); });
 }
 PAGES.home = function () {
+  if (!S.welcomed) setTimeout(function () { if (!S.welcomed && !$('#wName')) welcome(); }, 150);
   var now = new Date(), lun = lunarText(now);
   var dparts = [(now.getMonth() + 1) + '月' + now.getDate() + '日', '星期' + '日一二三四五六'.charAt(now.getDay())];
   if (lun) dparts.push(lun);
@@ -692,11 +734,95 @@ function listen(btn, onText) {
   r.onend = function () { btn.classList.remove('on'); };
   try { r.start(); } catch (e) { btn.classList.remove('on'); toast('語音暫時不能用'); }
 }
+function openStoreEditor(done) {
+  var box = el('div'), inp = el('input', { type: 'text', id: 'storeIn', placeholder: '例如：好市多、家樂福', maxlength: 5, autocomplete: 'off', enterkeyhint: 'done' });
+  function paintBox() {
+    box.textContent = '';
+    S.stores.forEach(function (n) {
+      box.appendChild(el('div', { class: 'row catrow' },
+        el('span', { class: 'catname', style: 'font-weight:700;padding:.5rem .3rem', text: n }),
+        n === '其他' ? el('span', { class: 'del', style: 'visibility:hidden' }, '✕') :
+          el('button', { class: 'del', 'aria-label': '刪掉' + n, onclick: function () { removeStore(n); } }, '✕')));
+    });
+  }
+  function removeStore(n) {
+    var idx = S.stores.indexOf(n), had = S.lastStore;
+    S.stores.splice(idx, 1);
+    if (S.lastStore === n) S.lastStore = '其他';
+    if (addStore === n) addStore = '其他';
+    save(); paintBox(); if (done) done();
+    toast('已刪掉「' + n + '」，原本的東西會先放在「其他」', function () {
+      S.stores.splice(Math.min(idx, S.stores.length - 1), 0, n); S.lastStore = had; save();
+      if ($('#storeIn')) paintBox(); if (done) done();
+    });
+  }
+  function addNew() {
+    var t = inp.value.trim().slice(0, 5);
+    if (!t) return;
+    if (S.stores.indexOf(t) >= 0) { toast('已經有「' + t + '」了'); return; }
+    if (S.stores.length >= STORE_MAX) { toast('最多 ' + STORE_MAX + ' 個，先刪掉不用的'); return; }
+    S.stores.splice(S.stores.length - 1, 0, t); save(); inp.value = ''; paintBox(); if (done) done();
+  }
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addNew(); });
+  sheet([
+    el('h3', { text: '要去哪裡買' }),
+    el('p', { class: 'muted', style: 'margin:0 0 .5rem', text: '可以加好市多、家樂福、市場……名字最多 5 個字。刪掉以後，原本放在那裡的東西會先跑到「其他」，再加回來就會回去。' }),
+    box,
+    el('div', { class: 'addrow', style: 'margin-top:.9rem' }, inp, el('button', { class: 'btn', text: '加入', onclick: addNew })),
+    el('div', { class: 'btns' }, el('button', { class: 'btn soft', text: '完成', onclick: function () { closeLayer(); if (done) done(); } }))
+  ]);
+  paintBox();
+}
+function placeFields() {
+  var cs = el('select', { id: 'pCounty', 'aria-label': '縣市' }), ts = el('select', { id: 'pTown', 'aria-label': '鄉鎮市' });
+  PLACES.forEach(function (p) { cs.appendChild(el('option', { value: p[0], text: p[0] })); });
+  function curCounty() { for (var i = 0; i < PLACES.length; i++) if (PLACES[i][0] === S.place.c) return PLACES[i]; return null; }
+  function fillTowns() {
+    var pc = curCounty(); ts.textContent = '';
+    if (pc && pc[3]) { pc[3].forEach(function (t) { ts.appendChild(el('option', { value: t[0], text: t[0] })); }); ts.value = S.place.n; ts.hidden = false; } else ts.hidden = true;
+  }
+  cs.value = curCounty() ? S.place.c : '苗栗縣'; fillTowns();
+  cs.addEventListener('change', function () {
+    var pc = null; PLACES.forEach(function (p) { if (p[0] === cs.value) pc = p; });
+    if (pc[3]) S.place = { c: pc[0], n: pc[3][0][0], lat: pc[3][0][1], lon: pc[3][0][2] };
+    else S.place = { c: pc[0], n: pc[0], lat: pc[1], lon: pc[2] };
+    save(); fillTowns();
+  });
+  ts.addEventListener('change', function () {
+    var pc = curCounty(); if (!pc || !pc[3]) return;
+    pc[3].forEach(function (t) { if (t[0] === ts.value) { S.place = { c: pc[0], n: t[0], lat: t[1], lon: t[2] }; save(); } });
+  });
+  return el('div', { class: 'placef' }, cs, ts);
+}
+function welcome() {
+  var nameIn = el('input', { type: 'text', id: 'wName', placeholder: '例如：阿姨', maxlength: 6, autocomplete: 'off', enterkeyhint: 'done' });
+  var names = el('div', { class: 'chips' });
+  ['媽媽', '阿姨', '奶奶', '阿嬤', '外婆', '爸爸'].forEach(function (n) {
+    names.appendChild(el('button', { class: 'chip', text: n, onclick: function () { nameIn.value = n; } }));
+  });
+  var seg = el('div', { class: 'seg' });
+  function paintSeg() {
+    seg.textContent = '';
+    ['標準', '大', '特大'].forEach(function (t, i) {
+      seg.appendChild(el('button', { class: 'chip' + (S.fs === i ? ' on' : ''), text: t, onclick: function () { S.fs = i; applyFont(); paintSeg(); } }));
+    });
+  }
+  paintSeg();
+  sheet([
+    el('h3', { text: '歡迎！先設定一下' }),
+    el('label', { class: 'lab', for: 'wName', text: '要怎麼稱呼您？' }), nameIn, names,
+    el('span', { class: 'lab', style: 'margin-top:.8rem', text: '字的大小' }), seg,
+    el('span', { class: 'lab', style: 'margin-top:.8rem', text: '住在哪裡？（看天氣用，不會定位）' }), placeFields(),
+    el('div', { class: 'btns' }, el('button', { class: 'btn', text: '開始用', onclick: function () {
+      S.name = nameIn.value.trim() || '媽媽'; S.welcomed = true; save(); closeLayer(); go();
+    } }))
+  ]);
+}
 PAGES.list = function () {
-  if (!addStore) addStore = S.lastStore;
+  if (!addStore || S.stores.indexOf(addStore) < 0) addStore = storeOf(S.lastStore);
   var input = el('input', { type: 'text', id: 'newItem', placeholder: '想買什麼？', enterkeyhint: 'done', autocomplete: 'off' });
   var targetBtn = el('button', { class: 'chip on', onclick: function () {
-    addStore = STORES[(STORES.indexOf(addStore) + 1) % STORES.length]; S.lastStore = addStore; save(); paintTarget();
+    addStore = S.stores[(S.stores.indexOf(addStore) + 1) % S.stores.length]; S.lastStore = addStore; save(); paintTarget();
   } });
   var chipsBox = el('div', { class: 'chips' });
   var hintBox = el('div'), quickBox = el('div', { class: 'quick' }), listBox = el('div');
@@ -711,12 +837,16 @@ PAGES.list = function () {
   function paintTarget() { targetBtn.textContent = '加到：' + addStore + '　（點一下換）'; }
   function paintChips() {
     chipsBox.textContent = '';
-    ['全部'].concat(STORES).forEach(function (s) {
+    if (listFilter !== '全部' && S.stores.indexOf(listFilter) < 0) listFilter = '全部';
+    ['全部'].concat(S.stores).forEach(function (s) {
       chipsBox.appendChild(el('button', { class: 'chip' + (listFilter === s ? ' on' : ''), text: s, onclick: function () {
         listFilter = s; if (s !== '全部') { addStore = s; S.lastStore = s; save(); paintTarget(); }
         paintChips(); paintList();
       } }));
     });
+    chipsBox.appendChild(el('button', { class: 'chip', 'aria-label': '新增或刪掉店家', text: '＋', onclick: function () {
+      openStoreEditor(function () { if (S.stores.indexOf(addStore) < 0) addStore = '其他'; paintChips(); paintTarget(); paintList(); });
+    } }));
   }
   function addItem(text, quiet) {
     text = (text || '').trim();
@@ -739,7 +869,7 @@ PAGES.list = function () {
     S.items.splice(idx, 1); save(); paintList();
     toast('已刪掉「' + it.t + '」', function () { S.items.splice(Math.min(idx, S.items.length), 0, it); save(); paintList(); });
   }
-  function visible() { return S.items.filter(function (i) { return listFilter === '全部' || i.s === listFilter; }); }
+  function visible() { return S.items.filter(function (i) { return listFilter === '全部' || storeOf(i.s) === listFilter; }); }
   function isFav(t) { return S.favs.indexOf(t) >= 0; }
   function toggleFav(t) {
     if (isFav(t)) { S.favs.splice(S.favs.indexOf(t), 1); toast('「' + t + '」不再列為常買'); }
@@ -808,9 +938,9 @@ PAGES.list = function () {
       listBox.appendChild(el('div', { class: 'empty', text: '清單是空的。點上面的字，或按麥克風說一聲，就會加進來。' }));
       return;
     }
-    var groups = listFilter === '全部' ? STORES : [listFilter];
+    var groups = listFilter === '全部' ? S.stores : [listFilter];
     groups.forEach(function (g) {
-      var its = vis.filter(function (i) { return i.s === g; });
+      var its = vis.filter(function (i) { return storeOf(i.s) === g; });
       if (!its.length) return;
       its.sort(function (a, b) { return (a.d - b.d) || (a.ts - b.ts); });
       var left = its.filter(function (i) { return !i.d; }).length;
@@ -830,7 +960,7 @@ PAGES.list = function () {
     var anyDone = vis.some(function (i) { return i.d; });
     if (anyDone) listBox.appendChild(el('div', { class: 'foot' },
       el('button', { class: 'btn', text: '清掉買好的', onclick: function () {
-        var removed = S.items.filter(function (i) { return i.d && (listFilter === '全部' || i.s === listFilter); });
+        var removed = S.items.filter(function (i) { return i.d && (listFilter === '全部' || storeOf(i.s) === listFilter); });
         S.items = S.items.filter(function (i) { return removed.indexOf(i) < 0; }); save(); paintList();
         toast('清掉 ' + removed.length + ' 樣', function () { S.items = S.items.concat(removed); save(); paintList(); });
       } })));
@@ -861,6 +991,7 @@ PAGES.list = function () {
 
 /* ================= 記帳 ================= */
 var mAmt = '', mCat = null, mDate = null, mMonth = 0;
+function storeOf(x) { return S.stores.indexOf(x) >= 0 ? x : '其他'; }
 function catOf(k) { for (var i = 0; i < S.cats.length; i++) if (S.cats[i].k === k) return S.cats[i]; return { k: '他', n: '其他' }; }
 function monthParts(off) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }
 function monthKey(off) { var q = monthParts(off); return q.y + '-' + pad2(q.m); }
@@ -1094,13 +1225,14 @@ PAGES.flyers = function () {
   camIn.addEventListener('change', onFile); galIn.addEventListener('change', onFile);
 
   function addForm(dataUrl) {
-    var store = dmFilter === '全部' ? S.lastStore : dmFilter;
+    var store = dmFilter === '全部' ? storeOf(S.lastStore) : dmFilter;
     var d = new Date(); d.setDate(d.getDate() + 7);
     var exp = ymd(d);
     var storeBox = el('div', { class: 'chips' }), dateIn = el('input', { type: 'date', id: 'dmExp', value: exp });
     function paintStore() {
       storeBox.textContent = '';
-      STORES.forEach(function (s) { storeBox.appendChild(el('button', { class: 'chip' + (store === s ? ' on' : ''), text: s, onclick: function () { store = s; paintStore(); } })); });
+      S.stores.forEach(function (s) { storeBox.appendChild(el('button', { class: 'chip' + (store === s ? ' on' : ''), text: s, onclick: function () { store = s; paintStore(); } })); });
+      storeBox.appendChild(el('button', { class: 'chip', 'aria-label': '新增店家', text: '＋', onclick: function () { openStoreEditor(function () { if (S.stores.indexOf(store) < 0) store = '其他'; paintStore(); }); } }));
     }
     function setDays(n) { var x = new Date(); x.setDate(x.getDate() + n); dateIn.value = ymd(x); }
     function sunday() { var x = new Date(), n = (7 - x.getDay()) % 7; setDays(n); }
@@ -1144,14 +1276,15 @@ PAGES.flyers = function () {
   }
   function paintChips() {
     chipsBox.textContent = '';
-    ['全部'].concat(STORES).forEach(function (s) {
+    if (dmFilter !== '全部' && S.stores.indexOf(dmFilter) < 0) dmFilter = '全部';
+    ['全部'].concat(S.stores).forEach(function (s) {
       chipsBox.appendChild(el('button', { class: 'chip' + (dmFilter === s ? ' on' : ''), text: s, onclick: function () { dmFilter = s; paintChips(); paint(); } }));
     });
   }
   function paint() {
     listBox.textContent = '';
     dmAll().then(function (all) {
-      var vis = all.filter(function (d) { return dmFilter === '全部' || d.store === dmFilter; });
+      var vis = all.filter(function (d) { return dmFilter === '全部' || storeOf(d.store) === dmFilter; });
       var act = vis.filter(function (d) { return daysFromToday(d.exp) >= 0; }).sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });
       var old = vis.filter(function (d) { return daysFromToday(d.exp) < 0; }).sort(function (a, b) { return a.exp < b.exp ? 1 : -1; });
       if (!act.length) listBox.appendChild(el('div', { class: 'empty', text: '還沒有有效的 DM。拿到傳單，拍一張存起來。' }));
@@ -1185,13 +1318,34 @@ PAGES.flyers = function () {
 };
 
 /* ================= 設定 ================= */
-function exportAll() {
+function backupName() { return '媽媽小幫手備份-' + ymd(new Date()) + '.json'; }
+function markBackedUp() { S.lastBackup = ymd(new Date()); S.bkSnooze = ''; save(); }
+// 能直接分享（傳到 LINE、雲端硬碟）就分享，不行就下載。只有按了按鈕才會做，不會自己跳出來。
+function doBackup(done) {
   dmAll().catch(function () { return []; }).then(function (dm) {
-    var blob = new Blob([JSON.stringify({ v: 1, state: S, dm: dm })], { type: 'application/json' });
-    var a = el('a', { href: URL.createObjectURL(blob), download: 'mama-backup-' + ymd(new Date()) + '.json' });
-    document.body.appendChild(a); a.click(); a.remove();
-    toast('備份檔已下載');
+    var text = JSON.stringify({ v: 1, state: S, dm: dm }), name = backupName(), file = null;
+    try { file = new File([text], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.share) {
+      var ok = false;
+      try { ok = navigator.canShare({ files: [file] }); } catch (e) {}
+      if (ok) {
+        navigator.share({ files: [file], title: name }).then(function () {
+          markBackedUp(); toast('備份好了'); if (done) done();
+        }).catch(function (e) {
+          if (e && e.name === 'AbortError') { toast('沒有備份，需要時再按'); return; }
+          downloadBackup(text, name, done);
+        });
+        return;
+      }
+    }
+    downloadBackup(text, name, done);
   });
+}
+function downloadBackup(text, name, done) {
+  var blob = new Blob([text], { type: 'application/json' });
+  var a = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  markBackedUp(); toast('備份檔已存到「下載」資料夾'); if (done) done();
 }
 PAGES.setup = function () {
   var nameIn = el('input', { type: 'text', id: 'sName', value: S.name, autocomplete: 'off' });
@@ -1218,6 +1372,9 @@ PAGES.setup = function () {
         if (typeof n.iconMap !== 'object' || n.iconMap instanceof Array) n.iconMap = {};
         if (!(n.favs instanceof Array)) n.favs = DEFAULT_FAVS.slice();
         n.cats = normCats(n.cats);
+        n.stores = normStores(n.stores);
+        n.place = normPlace(n.place);
+        n.welcomed = true;
         S = n; save(); applyFont();
         dmClear().catch(function () {}).then(function () { return Promise.all((o.dm || []).map(dmPut)); }).catch(function () {}).then(function () { toast('還原好了'); go(); });
       });
@@ -1244,32 +1401,32 @@ PAGES.setup = function () {
   }
   paintWxSeg();
   view.appendChild(el('div', { class: 'set' },
-    el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sName', text: '要叫她什麼？' }), nameIn),
+    el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sName', text: '要怎麼稱呼您？（首頁會說「○○，早安」）' }), nameIn),
     el('div', { class: 'card' }, el('span', { class: 'lab', text: '字的大小' }), seg),
     el('div', { class: 'card' }, el('span', { class: 'lab', text: '買東西旁邊的小圖示' }), icSeg),
-    el('div', { class: 'card' }, el('span', { class: 'lab', text: '首頁的天氣（竹南）' }), wxSeg),
+    el('div', { class: 'card' }, el('span', { class: 'lab', text: '首頁的天氣' }), wxSeg, el('span', { class: 'lab', style: 'margin-top:.8rem', text: '天氣要看哪裡（大概位置，不會定位）' }), placeFields()),
     el('div', { class: 'card' }, el('label', { class: 'lab', for: 'sBud', text: '每個月菜錢預算（元）' }), budIn),
     deferredInstall ? el('button', { class: 'btn block', text: '放到手機桌面', onclick: function () { deferredInstall.prompt(); } }) : null,
     el('div', { class: 'card' },
       el('span', { class: 'lab', text: '備份' }),
-      el('p', { class: 'muted', style: 'margin:0 0 .7rem', text: '資料只存在這支手機裡。換手機、或清除瀏覽資料以前，先備份一份。' }),
+      el('p', { class: 'muted', style: 'margin:0 0 .7rem', text: '資料只存在這支手機裡。換手機、或清除瀏覽資料以前，先備份一份。' + (S.lastBackup ? '（上次備份：' + S.lastBackup + '）' : '') }),
       el('div', { class: 'two', style: 'margin:0' },
-        el('button', { class: 'btn soft', text: '下載備份', onclick: exportAll }),
+        el('button', { class: 'btn soft', id: 'sBackup', text: '備份', onclick: function () { doBackup(function () { go(); }); } }),
         el('button', { class: 'btn soft', text: '從備份還原', onclick: function () { fileIn.click(); } })),
       fileIn),
     el('button', { class: 'btn ghost block', text: '清除全部資料', onclick: function () {
       confirmDialog('全部清掉，無法復原。確定嗎？', '全部清掉', function () {
-        S = JSON.parse(JSON.stringify(DEF)); save(); applyFont(); dmClear().catch(function () {}).then(function () { toast('已清除'); location.hash = '#home'; });
+        S = JSON.parse(JSON.stringify(DEF)); S.welcomed = true; save(); applyFont(); dmClear().catch(function () {}).then(function () { toast('已清除'); location.hash = '#home'; });
       });
     } }),
-    storageOK ? null : el('p', { class: 'muted', text: '這個瀏覽器不讓我們存資料，關掉後會不見。' })));
+    storageOK ? null : el('p', { class: 'muted', text: '這個瀏覽器不讓我們存資料，關掉後會不見。' }),
+    el('p', { class: 'muted', style: 'text-align:center;font-size:.85rem', text: '版本 ' + VERSION_TEXT })));
 };
 
 /* ================= 啟動 ================= */
 applyFont();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 go();
-try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 window.__mama = { catIcon: catIcon, catLookup: catLookup, wx: wxPlan, range: wxRange, S: function () { return S; }, go: go, icon: iconFor, lookup: iconLookup };
 })();
 </script>
